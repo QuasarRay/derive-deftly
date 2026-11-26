@@ -9,7 +9,7 @@ derive_deftly_adhoc! {
 }
 
 #[derive(Deftly)]
-#[derive_deftly(Macro)]
+#[derive_deftly(Macro, Struct)]
 #[derive_deftly_adhoc]
 struct Struct {}
 use derive_deftly_driver_Struct;
@@ -18,5 +18,13 @@ define_derive_deftly! {
     Macro expect items:
 }
 use derive_deftly_template_Macro;
+
+define_derive_deftly! {
+    Struct beta_deftly, emit_use_stmt:
+
+    $impl {
+        fn from_struct() {}
+    }
+}
 
 fn main() {}
