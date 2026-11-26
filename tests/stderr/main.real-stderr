@@ -4,6 +4,9 @@ broken template;
 ---------- derive-deftly expansion, for BadOptionsDriver (start) ----------
 syntax error;
 ---------- derive-deftly expansion, for BadOptionsDriver (end) ----------
+---------- derive-deftly expansion, for TriggerFailedExpectation (start) ----------
+fn item() {}
+---------- derive-deftly expansion, for TriggerFailedExpectation (end) ----------
 ---------- derive-deftly dbg dump for DataType from BasicDbgs expansion (start) ----------
 fn struct_fn() {}
 ---------- derive-deftly dbg dump for DataType from BasicDbgs expansion (end) ----------

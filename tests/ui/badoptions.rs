@@ -80,6 +80,12 @@ define_derive_deftly! {
 
 #[derive(Deftly)]
 #[derive_deftly(FailedExpectation)]
+#[derive_deftly_adhoc]
 struct TriggerFailedExpectation;
+
+const X: () = derive_deftly_adhoc! {
+    TriggerFailedExpectation dbg, expect expr:
+    fn item() {}
+};
 
 fn main() {}

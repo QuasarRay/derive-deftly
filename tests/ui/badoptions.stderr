@@ -142,3 +142,30 @@ error: expected one of `!` or `::`, found `syntax`
   |
   | pub use crate as thing; bad syntax;
   |                             ^^^^^^ expected one of `!` or `::`
+
+error: expected an expression
+  --> ui/badoptions.rs:88:5
+   |
+88 |     fn item() {}
+   |     ^^
+
+error: expected expression, found keyword `fn`
+ --> $OUT_DIR[derive-deftly-macros]/derive-deftly~expansions~/dd-e06c058252e1dd054dac2c9b.rs
+  |
+  | fn item() {}
+  | ^^ expected expression
+
+error: non-expression macro in expression position: include
+  --> ui/badoptions.rs:81:10
+   |
+81 |   #[derive(Deftly)]
+   |            ^^^^^^
+...
+86 |   const X: () = derive_deftly_adhoc! {
+   |  _______________-
+87 | |     TriggerFailedExpectation dbg, expect expr:
+88 | |     fn item() {}
+89 | | };
+   | |_- in this macro invocation
+   |
+   = note: this error originates in the macro `::derive_deftly::derive_deftly_engine` which comes from the expansion of the macro `derive_deftly_adhoc` (in Nightly builds, run with -Z macro-backtrace for more info)
