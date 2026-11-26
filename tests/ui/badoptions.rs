@@ -96,13 +96,16 @@ define_derive_deftly_module! { BadOptionsModule expect items; }
 define_derive_deftly_module! { BadOptionsModule dbg; }
 define_derive_deftly_module! { BadOptionsModule for struct; }
 define_derive_deftly_module! { BadOptionsModule meta_quoted retain; }
-
-
+define_derive_deftly_module! { BadOptionsModule emit_use_stmt; }
+derive_deftly_adhoc! { BadOptionsDriver emit_use_stmt; }
 #[derive(Deftly)]
 #[derive_deftly(BadOptionsTemplate[for struct])]
 struct MisplacedOptionFor;
 #[derive(Deftly)]
 #[derive_deftly(BadOptionsTemplate[meta_quoted retain])]
 struct MisplacedOptionMQ;
+#[derive(Deftly)]
+#[derive_deftly(BadOptionsTemplate[emit_use_stmt])]
+struct MisplacedOptionEmitUse;
 
 fn main() {}
