@@ -79,7 +79,7 @@ enum OptionDetails {
     expect(DdOptVal<check::Target>),
     meta_quoted(DdOptVal<meta::QuotedModeMode>),
     beta_deftly(beta::Enabled),
-    emit_use_stmt(syn::Visibility),
+    emit_use_stmt(EmitUseStmt),
 }
 
 /// Value for an option
@@ -262,9 +262,9 @@ impl UnprocessedOptions {
             match &opt.od {
                 OD::beta_deftly(be) => beta_enabled = Some(*be),
                 OD::meta_quoted(..) => note_beta(&opt),
-                OD::emit_use_stmt(vis) => {
+                OD::emit_use_stmt(eus) => {
                     note_beta(&opt);
-                    emit_use_stmt = Some(EmitUseStmt(vis.clone()));
+                    emit_use_stmt = Some(eus.clone());
                 }
                 _ => {}
             };
@@ -364,7 +364,7 @@ impl Parse for DdOption {
         keyword! { expect(input.parse()?) }
         keyword! { meta_quoted(input.parse()?) }
         keyword! { beta_deftly(beta::Enabled::new_for_dd_option(kw.span())?) }
-        keyword! { emit_use_stmt(input.parse()?) }
+        keyword! { emit_use_stmt(EmitUseStmt(input.parse()?)) }
 
         Err(kw.error("unknown derive-deftly option"))
     }
