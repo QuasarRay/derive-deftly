@@ -169,3 +169,45 @@ error: non-expression macro in expression position: include
    | |_- in this macro invocation
    |
    = note: this error originates in the macro `::derive_deftly::derive_deftly_engine` which comes from the expansion of the macro `derive_deftly_adhoc` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: predefined templates must always expand to items
+  --> ui/badoptions.rs:94:51
+   |
+94 | define_derive_deftly! { BadExpectPrecanned expect expr; }
+   |                                                   ^^^^
+
+error: only beta_deftly is allowed in module definitions
+  --> ui/badoptions.rs:95:49
+   |
+95 | define_derive_deftly_module! { BadOptionsModule expect items; }
+   |                                                 ^^^^^^
+
+error: only beta_deftly is allowed in module definitions
+  --> ui/badoptions.rs:96:49
+   |
+96 | define_derive_deftly_module! { BadOptionsModule dbg; }
+   |                                                 ^^^
+
+error: only beta_deftly is allowed in module definitions
+  --> ui/badoptions.rs:97:49
+   |
+97 | define_derive_deftly_module! { BadOptionsModule for struct; }
+   |                                                 ^^^
+
+error: only beta_deftly is allowed in module definitions
+  --> ui/badoptions.rs:98:49
+   |
+98 | define_derive_deftly_module! { BadOptionsModule meta_quoted retain; }
+   |                                                 ^^^^^^^^^^^
+
+error: this derive-deftly option is only supported in templates
+   --> ui/badoptions.rs:100:36
+    |
+100 | #[derive_deftly(BadOptionsTemplate[for struct])]
+    |                                    ^^^
+
+error: this derive-deftly option is only supported in templates
+   --> ui/badoptions.rs:103:36
+    |
+103 | #[derive_deftly(BadOptionsTemplate[meta_quoted retain])]
+    |                                    ^^^^^^^^^^^

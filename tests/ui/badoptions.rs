@@ -1,7 +1,7 @@
 // Tests involving driver and template options
 
 use derive_deftly::{
-    define_derive_deftly, derive_deftly_adhoc,
+    define_derive_deftly, define_derive_deftly_module, derive_deftly_adhoc,
     Deftly,
 };
 
@@ -90,5 +90,17 @@ const X: () = derive_deftly_adhoc! {
     TriggerFailedExpectation dbg, expect expr:
     fn item() {}
 };
+
+define_derive_deftly! { BadExpectPrecanned expect expr; }
+define_derive_deftly_module! { BadOptionsModule expect items; }
+define_derive_deftly_module! { BadOptionsModule dbg; }
+define_derive_deftly_module! { BadOptionsModule for struct; }
+define_derive_deftly_module! { BadOptionsModule meta_quoted retain; }
+#[derive(Deftly)]
+#[derive_deftly(BadOptionsTemplate[for struct])]
+struct MisplacedOptionFor;
+#[derive(Deftly)]
+#[derive_deftly(BadOptionsTemplate[meta_quoted retain])]
+struct MisplacedOptionMQ;
 
 fn main() {}
