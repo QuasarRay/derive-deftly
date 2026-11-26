@@ -1,51 +1,51 @@
 error: expected one of `!` or `::`, found `template`
-  --> ui/badoptions.rs:7:12
+  --> ui/badoptions.rs:10:12
    |
- 7 |     broken template;
+10 |     broken template;
    |            ^^^^^^^^ expected one of `!` or `::`
 ...
-10 | #[derive(Deftly)]
+13 | #[derive(Deftly)]
    |          ------ in this derive macro expansion
    |
    = note: this error originates in the macro `derive_deftly_template_BadOptionsTemplate` which comes from the expansion of the derive macro `Deftly` (in Nightly builds, run with -Z macro-backtrace for more info)
 
 error: unknown derive-deftly option
-  --> ui/badoptions.rs:16:22
+  --> ui/badoptions.rs:19:22
    |
-16 |     BadOptionsDriver with unknown option:
+19 |     BadOptionsDriver with unknown option:
    |                      ^^^^
 
 error: unknown value for expected driver kind (in `for` option)
-  --> ui/badoptions.rs:20:26
+  --> ui/badoptions.rs:23:26
    |
-20 |     BadOptionsDriver for wombat:
+23 |     BadOptionsDriver for wombat:
    |                          ^^^^^^
 
 error: template defined for union, but applied to struct (expected kind)
-  --> ui/badoptions.rs:24:26
+  --> ui/badoptions.rs:27:26
    |
-24 |     BadOptionsDriver for union:
+27 |     BadOptionsDriver for union:
    |                          ^^^^^
 
 error: template defined for union, but applied to struct (actual kind)
-  --> ui/badoptions.rs:11:1
+  --> ui/badoptions.rs:14:1
    |
-11 | / #[derive_deftly(BadOptionsTemplate[dbg])]
-12 | | #[derive_deftly_adhoc]
-13 | | struct BadOptionsDriver;
+14 | / #[derive_deftly(BadOptionsTemplate[dbg])]
+15 | | #[derive_deftly_adhoc]
+16 | | struct BadOptionsDriver;
    | |________________________^
 ...
-23 | / derive_deftly_adhoc! {
-24 | |     BadOptionsDriver for union:
-25 | | }
+26 | / derive_deftly_adhoc! {
+27 | |     BadOptionsDriver for union:
+28 | | }
    | |_- in this macro invocation
    |
    = note: this error originates in the macro `derive_deftly_driver_BadOptionsDriver` which comes from the expansion of the macro `derive_deftly_adhoc` (in Nightly builds, run with -Z macro-backtrace for more info)
 
 error: expected `!`
-  --> ui/badoptions.rs:33:12
+  --> ui/badoptions.rs:36:12
    |
-33 |     syntax error;
+36 |     syntax error;
    |            ^^^^^
 
 error: expected one of `!` or `::`, found `error`
@@ -55,9 +55,9 @@ error: expected one of `!` or `::`, found `error`
   |        ^^^^^ expected one of `!` or `::`
 
 error: unexpected end of input, expected an expression
-  --> ui/badoptions.rs:38:5
+  --> ui/badoptions.rs:41:5
    |
-38 |     (*)
+41 |     (*)
    |     ^
 
 error: expected expression, found `)`
@@ -67,72 +67,72 @@ error: expected expression, found `)`
   |   ^ expected expression
 
 error: unexpected token
-  --> ui/badoptions.rs:43:6
+  --> ui/badoptions.rs:46:6
    |
-43 |     1,
+46 |     1,
    |      ^
 
 error: contradictory values for expected driver kind (in `for` option) (first)
-  --> ui/badoptions.rs:47:31
+  --> ui/badoptions.rs:50:31
    |
-47 |     BadOptionsDriver dbg, for struct, for union:
+50 |     BadOptionsDriver dbg, for struct, for union:
    |                               ^^^^^^
 
 error: contradictory values for expected driver kind (in `for` option) (second)
-  --> ui/badoptions.rs:47:43
+  --> ui/badoptions.rs:50:43
    |
-47 |     BadOptionsDriver dbg, for struct, for union:
+50 |     BadOptionsDriver dbg, for struct, for union:
    |                                           ^^^^^
 
 error: only doc attributes are supported
-  --> ui/badoptions.rs:51:7
+  --> ui/badoptions.rs:54:7
    |
-51 |     #[allow(dead_code)]
+54 |     #[allow(dead_code)]
    |       ^^^^^
 
 error: user-defined expansion `COND` not found
-  --> ui/badoptions.rs:62:6
+  --> ui/badoptions.rs:65:6
    |
-62 |     $COND
+65 |     $COND
    |      ^^^^
 
 error: user-defined condition `DEF` not found
-  --> ui/badoptions.rs:64:10
+  --> ui/badoptions.rs:67:10
    |
-64 |     ${if DEF {}}
+67 |     ${if DEF {}}
    |          ^^^
 
 error: this user-defined expansion used as a condition (perhaps you meant ${defcond ?}
-  --> ui/badoptions.rs:58:14
+  --> ui/badoptions.rs:61:14
    |
-58 |     ${define DEF {}}
+61 |     ${define DEF {}}
    |              ^^^
 
 error: probably-recursive user-defined expansion/condition (more than 100 deep)
-  --> ui/badoptions.rs:70:14
+  --> ui/badoptions.rs:73:14
    |
-70 |     ${define DEF $DEF}
+73 |     ${define DEF $DEF}
    |              ^^^
 
 error: reference involved in too-deep expansion/condition, depth 1
-  --> ui/badoptions.rs:70:19
+  --> ui/badoptions.rs:73:19
    |
-70 |     ${define DEF $DEF}
+73 |     ${define DEF $DEF}
    |                   ^^^
 
 error: reference involved in too-deep expansion/condition, depth 0
-  --> ui/badoptions.rs:71:6
+  --> ui/badoptions.rs:74:6
    |
-71 |     $DEF
+74 |     $DEF
    |      ^^^
 
 error: expected `!`
-  --> ui/badoptions.rs:78:34
+  --> ui/badoptions.rs:81:34
    |
-78 |     pub use $crate as thing; bad syntax;
+81 |     pub use $crate as thing; bad syntax;
    |                                  ^^^^^^
 ...
-81 | #[derive(Deftly)]
+84 | #[derive(Deftly)]
    |          ------ in this derive macro expansion
    |
    = note: this error originates in the macro `derive_deftly_template_FailedExpectation` which comes from the expansion of the derive macro `Deftly` (in Nightly builds, run with -Z macro-backtrace for more info)
@@ -142,3 +142,72 @@ error: expected one of `!` or `::`, found `syntax`
   |
   | pub use crate as thing; bad syntax;
   |                             ^^^^^^ expected one of `!` or `::`
+
+error: expected an expression
+  --> ui/badoptions.rs:91:5
+   |
+91 |     fn item() {}
+   |     ^^
+
+error: expected expression, found keyword `fn`
+ --> $OUT_DIR[derive-deftly-macros]/derive-deftly~expansions~/dd-e06c058252e1dd054dac2c9b.rs
+  |
+  | fn item() {}
+  | ^^ expected expression
+
+error: non-expression macro in expression position: include
+  --> ui/badoptions.rs:84:10
+   |
+84 |   #[derive(Deftly)]
+   |            ^^^^^^
+...
+89 |   const X: () = derive_deftly_adhoc! {
+   |  _______________-
+90 | |     TriggerFailedExpectation dbg, expect expr:
+91 | |     fn item() {}
+92 | | };
+   | |_- in this macro invocation
+   |
+   = note: this error originates in the macro `::derive_deftly::derive_deftly_engine` which comes from the expansion of the macro `derive_deftly_adhoc` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: predefined templates must always expand to items
+  --> ui/badoptions.rs:94:51
+   |
+94 | define_derive_deftly! { BadExpectPrecanned expect expr; }
+   |                                                   ^^^^
+
+error: only beta_deftly is allowed in module definitions
+  --> ui/badoptions.rs:95:49
+   |
+95 | define_derive_deftly_module! { BadOptionsModule expect items; }
+   |                                                 ^^^^^^
+
+error: only beta_deftly is allowed in module definitions
+  --> ui/badoptions.rs:96:49
+   |
+96 | define_derive_deftly_module! { BadOptionsModule dbg; }
+   |                                                 ^^^
+
+error: only beta_deftly is allowed in module definitions
+  --> ui/badoptions.rs:97:49
+   |
+97 | define_derive_deftly_module! { BadOptionsModule for struct; }
+   |                                                 ^^^
+
+error: only beta_deftly is allowed in module definitions
+  --> ui/badoptions.rs:98:49
+   |
+98 | define_derive_deftly_module! { BadOptionsModule meta_quoted retain; }
+   |                                                 ^^^^^^^^^^^
+
+error: this derive-deftly option is only supported in templates
+   --> ui/badoptions.rs:100:36
+    |
+100 | #[derive_deftly(BadOptionsTemplate[for struct])]
+    |                                    ^^^
+
+error: this derive-deftly option is only supported in templates
+   --> ui/badoptions.rs:103:36
+    |
+103 | #[derive_deftly(BadOptionsTemplate[meta_quoted retain])]
+    |                                    ^^^^^^^^^^^
