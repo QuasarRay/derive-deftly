@@ -253,6 +253,9 @@ build-docs-local:
   script:
     - *build-docs-prep-script
     - maint/build-docs-local --dev --no-linkcheck
+  artifacts:
+    paths:
+      - book/book/html
 
 # Check that our (locally-massaged) docs don't have broken links.
 # This also detects links brokne between rustdoc (on docs.rs)
