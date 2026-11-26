@@ -2119,7 +2119,7 @@ the [`$dbg_all_keywords` expansion](#dbg--dbg_all_keywords--debugging-output).
 </div>
 
 Changes the default for [`${Xmeta(...) as ...}`](#x:fmeta),
-in template, to:
+in a template, to:
 
   * **`quoted strip`** (allow unquoted values, strip any quotes), or
   * **`quoted rigorous`** (only allow quoted values if unambiguous), or
