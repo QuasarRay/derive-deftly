@@ -9,7 +9,7 @@ derive_deftly_adhoc! {
 }
 
 #[derive(Deftly)]
-#[derive_deftly(Macro, Struct)]
+#[derive_deftly(Macro, Struct, m::InMod)]
 #[derive_deftly_adhoc]
 struct Struct {}
 use derive_deftly_driver_Struct;
@@ -24,6 +24,18 @@ define_derive_deftly! {
 
     $impl {
         fn from_struct() {}
+    }
+}
+
+mod m {
+    use derive_deftly::define_derive_deftly;
+
+    define_derive_deftly! {
+        InMod beta_deftly, emit_use_stmt pub(crate):
+
+        $impl {
+            fn from_m() {}
+        }
     }
 }
 
