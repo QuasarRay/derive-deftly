@@ -46,8 +46,12 @@ pub enum OpContext {
 pub struct UnprocessedOptions {
     ts: TokenStream,
     pub beta_enabled: Option<beta::Enabled>,
+    pub emit_use_stmt: Option<EmitUseStmt>,
 }
 impl_to_tokens!(UnprocessedOptions, ts);
+
+#[derive(Debug, Clone)]
+pub struct EmitUseStmt(pub syn::Visibility);
 
 /// Template options, semantically resolved
 #[derive(Default, Debug, Clone)]
@@ -75,6 +79,7 @@ enum OptionDetails {
     expect(DdOptVal<check::Target>),
     meta_quoted(DdOptVal<meta::QuotedModeMode>),
     beta_deftly(beta::Enabled),
+    emit_use_stmt(EmitUseStmt),
 }
 
 /// Value for an option
@@ -166,6 +171,12 @@ impl OpContext {
             OD::For(..) => {}
             OD::beta_deftly(..) => {}
             OD::meta_quoted(..) => {}
+            OD::emit_use_stmt(_) => return match self {
+                OC::TemplateDefinition => Ok(()),
+                _other => Err(option.kw_span.error(
+                    "emit_use_stmt is only supported for template definitions",
+                )),
+            },
         }
         match self {
             OC::TemplateDefinition => Ok(()),
@@ -244,11 +255,17 @@ impl UnprocessedOptions {
         #[allow(unused)] // unused when there are no beta-only options
         let mut note_beta = |o: &DdOption| beta_required.push(o.kw_span);
 
+        let mut emit_use_stmt = None;
+
         // Scan ahead for a syntax check (and beta enablement)
         DdOption::parse_several(&input.fork(), opcontext, |opt| {
             match &opt.od {
                 OD::beta_deftly(be) => beta_enabled = Some(*be),
                 OD::meta_quoted(..) => note_beta(&opt),
+                OD::emit_use_stmt(eus) => {
+                    note_beta(&opt);
+                    emit_use_stmt = Some(eus.clone());
+                }
                 _ => {}
             };
             Ok(())
@@ -273,6 +290,7 @@ impl UnprocessedOptions {
         Ok(UnprocessedOptions {
             ts: out,
             beta_enabled,
+            emit_use_stmt,
         })
     }
 }
@@ -346,6 +364,7 @@ impl Parse for DdOption {
         keyword! { expect(input.parse()?) }
         keyword! { meta_quoted(input.parse()?) }
         keyword! { beta_deftly(beta::Enabled::new_for_dd_option(kw.span())?) }
+        keyword! { emit_use_stmt(EmitUseStmt(input.parse()?)) }
 
         Err(kw.error("unknown derive-deftly option"))
     }
@@ -406,6 +425,7 @@ impl DdOptions {
             OD::For(spec) => store(&mut self.driver_kind, spec)?,
             OD::beta_deftly(be) => self.beta_enabled = Some(be),
             OD::meta_quoted(spec) => store(&mut self.meta_quoted, spec)?,
+            OD::emit_use_stmt(_) => {} // used only via UnprocessedOptions
         })
     }
 

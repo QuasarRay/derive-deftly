@@ -200,14 +200,32 @@ error: only beta_deftly is allowed in module definitions
 98 | define_derive_deftly_module! { BadOptionsModule meta_quoted retain; }
    |                                                 ^^^^^^^^^^^
 
-error: this derive-deftly option is only supported in templates
-   --> ui/badoptions.rs:100:36
+error: only beta_deftly is allowed in module definitions
+  --> ui/badoptions.rs:99:49
+   |
+99 | define_derive_deftly_module! { BadOptionsModule emit_use_stmt; }
+   |                                                 ^^^^^^^^^^^^^
+
+error: emit_use_stmt is only supported for template definitions
+   --> ui/badoptions.rs:100:41
     |
-100 | #[derive_deftly(BadOptionsTemplate[for struct])]
+100 | derive_deftly_adhoc! { BadOptionsDriver emit_use_stmt; }
+    |                                         ^^^^^^^^^^^^^
+
+error: this derive-deftly option is only supported in templates
+   --> ui/badoptions.rs:102:36
+    |
+102 | #[derive_deftly(BadOptionsTemplate[for struct])]
     |                                    ^^^
 
 error: this derive-deftly option is only supported in templates
-   --> ui/badoptions.rs:103:36
+   --> ui/badoptions.rs:105:36
     |
-103 | #[derive_deftly(BadOptionsTemplate[meta_quoted retain])]
+105 | #[derive_deftly(BadOptionsTemplate[meta_quoted retain])]
     |                                    ^^^^^^^^^^^
+
+error: emit_use_stmt is only supported for template definitions
+   --> ui/badoptions.rs:108:36
+    |
+108 | #[derive_deftly(BadOptionsTemplate[emit_use_stmt])]
+    |                                    ^^^^^^^^^^^^^

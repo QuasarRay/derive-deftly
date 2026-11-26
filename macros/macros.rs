@@ -241,7 +241,10 @@ pub fn derive_deftly_adhoc(
 /// must be in scope at the point where you try to use it
 /// (with `#[derive(Deftly)] #[derive_deftly(MyMacro)]`).
 /// If the template definition is in another module,
+/// or comes after types it's applied to,
 /// you may need to annotate that module with `#[macro_use]`,
+/// add the
+/// [`emit_use_stmt` template option](doc_reference/index.html#eo:beta_deftly),
 /// or add `use` statements(s).
 /// See the
 /// [documentation for `#[derive(Deftly)]`](derive.Deftly.html#scoping-and-ordering-within-the-same-crate).

@@ -56,6 +56,7 @@
       * [`for struct`, `for enum`, `for union` -- Insist on a particular driver kind](#for-struct-for-enum-for-union--insist-on-a-particular-driver-kind)
       * [`dbg` -- Print the expansion to stderr, for debugging](#dbg--print-the-expansion-to-stderr-for-debugging)
       * [`meta_quoted` -- control (de)quoting of attribute values (**beta**)](#meta_quoted--control-dequoting-of-attribute-values-beta)
+      * [`emit_use_stmt` -- Emit a `use` statement to help with scoping and ordering (**beta**)](#emit_use_stmt--emit-a-use-statement-to-help-with-scoping-and-ordering-beta)
       * [`beta_deftly` -- Enable unstable template features](#beta_deftly--enable-unstable-template-features)
       * [Expansion options example](#expansion-options-example)
    * [Precedence considerations](#precedence-considerations)
@@ -2142,6 +2143,29 @@ TODO When this feature is stabilised, it will affect only
 > in this module or template, to:
 
 -->
+
+<div id="eo:emit_use_stmt">
+
+### `emit_use_stmt` -- Emit a `use` statement to help with scoping and ordering (**beta**)
+
+</div>
+
+**`emit_use_stmt VISIBILITY`**
+makes `define_derive_deftly!` add,
+after the template macro definiton definition,
+`VISIBILITY use derive_deftly_template_TEMPLATE;`.
+
+(`VISIBILITY` can be `pub`, `pub(crate)`, etc., or nothing.)
+
+This allows referencing the template by its module path.
+In particular, it allows a template to be used
+lexically before it is defined.
+
+(Using `emit_use_stmt`, rather than open-coding the same `use` statement,
+can also avoid a clippy false positive from `single-component-path-imports`,
+[`rust-lang/rust-clippy#13419`](https://github.com/rust-lang/rust-clippy/issues/13419).)
+
+Available only in [**beta**].
 
 <div id="eo:beta_deftly">
 
