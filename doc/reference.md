@@ -2024,9 +2024,6 @@ You can pass options,
 which will be applied to each relevant template expansion:
 
 ```rust,ignore
-// Expand TEMPLATE for DataStructureType, with OPTIONS
-derive_deftly_adhoc! { DataStructureType OPTIONS,... : TEMPLATE }
-
 // Define a template Template which always expands with OPTIONS
 define_derive_deftly! { Template OPTIONS,...: TEMPLATE }
 
@@ -2035,6 +2032,9 @@ define_derive_deftly! { Template OPTIONS,...: TEMPLATE }
 #[derive_deftly(Template[OPTIONS,...])]
 struct DataStructureType {
 # }
+
+// Expand TEMPLATE for DataStructureType, with OPTIONS
+derive_deftly_adhoc! { DataStructureType OPTIONS,... : TEMPLATE }
 ```
 
 Multiple options, perhaps specified in different places,
@@ -2119,7 +2119,7 @@ the [`$dbg_all_keywords` expansion](#dbg--dbg_all_keywords--debugging-output).
 </div>
 
 Changes the default for [`${Xmeta(...) as ...}`](#x:fmeta),
-in template, to:
+in a template, to:
 
   * **`quoted strip`** (allow unquoted values, strip any quotes), or
   * **`quoted rigorous`** (only allow quoted values if unambiguous), or
