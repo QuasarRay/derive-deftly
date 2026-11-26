@@ -2143,6 +2143,25 @@ TODO When this feature is stabilised, it will affect only
 
 -->
 
+<div id="eo:emit_use_stmt">
+
+### `emit_use_stmt` -- Emit a `use` statement to help with scoping and ordering (**beta**)
+
+</div>
+
+**`emit_use_stmt VISIBILITY`**
+makes `define_derive_deftly!` add,
+after the template macro definiton definition,
+`VISIBILITY use derive_deftly_template_TEMPLATE;`.
+
+(`VISIBILITY` can be `pub`, `pub(crate)`, etc., or nothing.)
+
+This allows referencing the template by its module path.
+In particular, it allows a template to be used
+lexically before it is defined.
+
+Available only in [**beta**].
+
 <div id="eo:beta_deftly">
 
 ### `beta_deftly` -- Enable unstable template features
