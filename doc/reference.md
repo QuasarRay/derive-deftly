@@ -2161,6 +2161,10 @@ This allows referencing the template by its module path.
 In particular, it allows a template to be used
 lexically before it is defined.
 
+(Using `emit_use_stmt`, rather than open-coding the same `use` statement,
+can also avoid a clippy false positive from `single-component-path-imports`,
+[`rust-lang/rust-clippy#13419`](https://github.com/rust-lang/rust-clippy/issues/13419).)
+
 Available only in [**beta**].
 
 <div id="eo:beta_deftly">
