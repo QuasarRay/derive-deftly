@@ -57,6 +57,17 @@ or via the [account request form].
 
 ## Changelog
 
+### 1.15.0 - 2026-11-26
+
+#### Added
+
+ * BETA: `emit_use_stmt` template option.
+
+#### Improved
+
+ * Reference docs: Minor improvements.
+ * Guide: Pin mdbook in CI, but bump it to 0.4.52.
+
 ### 1.14.0 - 2026-10-06
 
 #### Breaking changes to beta features
