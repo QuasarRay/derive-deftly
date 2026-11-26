@@ -265,8 +265,8 @@ To use it, write: `#[derive(Deftly)] #[derive_deftly({})]`."#,
         }
     }
 
-    let use_stmt = options.emit_use_stmt.map(|EmitUseStmt| {
-        quote! { use #templ_mac_name; }
+    let use_stmt = options.emit_use_stmt.as_ref().map(|EmitUseStmt(vis)| {
+        quote! { #vis use #templ_mac_name; }
     });
 
     // the macro must recent a dollar as its first argument because

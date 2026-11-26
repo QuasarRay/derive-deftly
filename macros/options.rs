@@ -50,8 +50,8 @@ pub struct UnprocessedOptions {
 }
 impl_to_tokens!(UnprocessedOptions, ts);
 
-#[derive(Debug, Clone, Copy)]
-pub struct EmitUseStmt;
+#[derive(Debug, Clone)]
+pub struct EmitUseStmt(pub syn::Visibility);
 
 /// Template options, semantically resolved
 #[derive(Default, Debug, Clone)]
@@ -79,7 +79,7 @@ enum OptionDetails {
     expect(DdOptVal<check::Target>),
     meta_quoted(DdOptVal<meta::QuotedModeMode>),
     beta_deftly(beta::Enabled),
-    emit_use_stmt,
+    emit_use_stmt(syn::Visibility),
 }
 
 /// Value for an option
@@ -171,7 +171,7 @@ impl OpContext {
             OD::For(..) => {}
             OD::beta_deftly(..) => {}
             OD::meta_quoted(..) => {}
-            OD::emit_use_stmt => return match self {
+            OD::emit_use_stmt(_) => return match self {
                 OC::TemplateDefinition => Ok(()),
                 _other => Err(option.kw_span.error(
                     "emit_use_stmt is only supported for template definitions",
@@ -262,9 +262,9 @@ impl UnprocessedOptions {
             match &opt.od {
                 OD::beta_deftly(be) => beta_enabled = Some(*be),
                 OD::meta_quoted(..) => note_beta(&opt),
-                OD::emit_use_stmt => {
+                OD::emit_use_stmt(vis) => {
                     note_beta(&opt);
-                    emit_use_stmt = Some(EmitUseStmt);
+                    emit_use_stmt = Some(EmitUseStmt(vis.clone()));
                 }
                 _ => {}
             };
@@ -364,7 +364,7 @@ impl Parse for DdOption {
         keyword! { expect(input.parse()?) }
         keyword! { meta_quoted(input.parse()?) }
         keyword! { beta_deftly(beta::Enabled::new_for_dd_option(kw.span())?) }
-        keyword! { emit_use_stmt }
+        keyword! { emit_use_stmt(input.parse()?) }
 
         Err(kw.error("unknown derive-deftly option"))
     }
@@ -425,7 +425,7 @@ impl DdOptions {
             OD::For(spec) => store(&mut self.driver_kind, spec)?,
             OD::beta_deftly(be) => self.beta_enabled = Some(be),
             OD::meta_quoted(spec) => store(&mut self.meta_quoted, spec)?,
-            OD::emit_use_stmt => {} // used only via UnprocessedOptions
+            OD::emit_use_stmt(_) => {} // used only via UnprocessedOptions
         })
     }
 
