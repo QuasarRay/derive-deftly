@@ -201,13 +201,13 @@ error: only beta_deftly is allowed in module definitions
    |                                                 ^^^^^^^^^^^
 
 error: this derive-deftly option is only supported in templates
-   --> ui/badoptions.rs:100:36
+   --> ui/badoptions.rs:102:36
     |
-100 | #[derive_deftly(BadOptionsTemplate[for struct])]
+102 | #[derive_deftly(BadOptionsTemplate[for struct])]
     |                                    ^^^
 
 error: this derive-deftly option is only supported in templates
-   --> ui/badoptions.rs:103:36
+   --> ui/badoptions.rs:105:36
     |
-103 | #[derive_deftly(BadOptionsTemplate[meta_quoted retain])]
+105 | #[derive_deftly(BadOptionsTemplate[meta_quoted retain])]
     |                                    ^^^^^^^^^^^

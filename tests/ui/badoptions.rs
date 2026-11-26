@@ -96,6 +96,8 @@ define_derive_deftly_module! { BadOptionsModule expect items; }
 define_derive_deftly_module! { BadOptionsModule dbg; }
 define_derive_deftly_module! { BadOptionsModule for struct; }
 define_derive_deftly_module! { BadOptionsModule meta_quoted retain; }
+
+
 #[derive(Deftly)]
 #[derive_deftly(BadOptionsTemplate[for struct])]
 struct MisplacedOptionFor;
