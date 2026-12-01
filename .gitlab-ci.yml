@@ -239,7 +239,7 @@ cargo-doc-all:
     - test ! -s rustdoc.errors
 
 .mdbook-prep-script: &mdbook-prep-script
-    - ./maint/via-cargo-install-in-ci mdbook --version=0.4.52
+    - ./maint/via-cargo-install-in-ci mdbook --version=0.5.4
 
 .build-docs-prep-script: &build-docs-prep-script
     - *mdbook-prep-script
