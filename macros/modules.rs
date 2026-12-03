@@ -54,9 +54,7 @@ impl Deref for ImportedDefinitions {
 }
 
 impl Parse for ModuleDefinition {
-    fn parse(
-        input: ParseStream,
-    ) -> syn::Result<Self> {
+    fn parse(input: ParseStream) -> syn::Result<Self> {
         let doc_attrs = input.parse()?;
         let export = MacroExport::parse_option(input)?;
         let name = input.parse()?;
@@ -187,9 +185,7 @@ impl UseModule {
             let _use_kw: Token![use] = input.parse()?;
             let name = input.parse()?;
             let _: Token![;] = input.parse()?;
-            uses.push(UseModule {
-                name,
-            });
+            uses.push(UseModule { name });
         }
         Ok(uses)
     }
