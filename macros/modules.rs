@@ -10,8 +10,6 @@ use define::TemplateDefinition;
 #[derive(Debug, Clone)]
 pub struct UseModule {
     name: ModulePath,
-    #[allow(unused)]
-    beta_mods: beta::Enabled, // Remove when modules are no longer beta
 }
 
 /// Nonempty list of `use Module;` statements.
@@ -41,8 +39,6 @@ pub struct ModuleDefinition {
     name: ModuleName,
     uses: Vec<UseModule>,
     defs: SharedDefs,
-    #[allow(unused)]
-    beta_mods: beta::Enabled, // Remove when modules are no longer beta
 }
 
 /// The PREFIX inside a `derive_deftly_engine!` call to define a template
@@ -57,10 +53,9 @@ impl Deref for ImportedDefinitions {
     }
 }
 
-impl ModuleDefinition {
+impl Parse for ModuleDefinition {
     fn parse(
         input: ParseStream,
-        beta_mods: beta::Enabled,
     ) -> syn::Result<Self> {
         let doc_attrs = input.parse()?;
         let export = MacroExport::parse_option(input)?;
@@ -86,7 +81,6 @@ impl ModuleDefinition {
             name,
             uses,
             defs,
-            beta_mods,
         })
     }
 }
@@ -190,13 +184,11 @@ impl UseModule {
     pub fn parse_several(input: ParseStream) -> syn::Result<Vec<Self>> {
         let mut uses = vec![];
         while input.peek(Token![use]) {
-            let use_kw: Token![use] = input.parse()?;
-            let kw_span = use_kw.span();
+            let _use_kw: Token![use] = input.parse()?;
             let name = input.parse()?;
             let _: Token![;] = input.parse()?;
             uses.push(UseModule {
                 name,
-                beta_mods: beta::Enabled::new_for_modules_feature(kw_span)?,
             });
         }
         Ok(uses)
@@ -367,9 +359,8 @@ impl ModuleDefinition {
     pub fn parse_from_via_modules(
         prefix_d_escaped: ParseStream,
         main: ParseStream,
-        beta_mods: beta::Enabled,
     ) -> syn::Result<Self> {
-        let mut mod_def = ModuleDefinition::parse(main, beta_mods)?;
+        let mut mod_def = ModuleDefinition::parse(main)?;
         let imported = SharedDefs::parse(
             prefix_d_escaped,
             beta::Enabled::new_for_imported_definitions(),
@@ -387,10 +378,8 @@ pub fn define_derive_deftly_module(
 ) -> Result<TokenStream, syn::Error> {
     dprint_block!(&input, "define_derive_deftly_module! input");
 
-    let beta_mods = beta::Enabled::new_for_modules_feature(input.span())?;
-
     let md = Parser::parse2(
-        |input: ParseStream<'_>| ModuleDefinition::parse(input, beta_mods),
+        |input: ParseStream<'_>| ModuleDefinition::parse(input),
         input,
     )?;
 
@@ -407,7 +396,6 @@ pub fn define_module(
         name,
         uses,
         defs,
-        beta_mods: _,
     } = md;
 
     let export_attr = export.map(|pub_token| {

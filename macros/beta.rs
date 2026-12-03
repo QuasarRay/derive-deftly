@@ -81,19 +81,6 @@ impl Enabled {
         Ok(Enabled {})
     }
 
-    /// If the cargo feature is enabled, return `Ok(Enabled)`
-    ///
-    /// Used for things that are inherently part of the modules feature,
-    /// such as `use`s and `define_derive_deftly_module!`.
-    //
-    // Remove when modules are no longer beta
-    //
-    // (In this version of the source code it *always* returns Ok.
-    // Returning Err is done by beta_disabled.rs.)
-    pub fn new_for_modules_feature(_: Span) -> syn::Result<Self> {
-        Ok(Enabled {})
-    }
-
     /// If the cargo feature is enabled, return `Some`.
     ///
     /// Used when parsing template text imported from modules.
