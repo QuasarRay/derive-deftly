@@ -1944,6 +1944,8 @@ the [`dbg` expansion option](#dbg--print-the-expansion-to-stderr-for-debugging).
 <div id="x:pascal_case">
 <div id="x:shouty_kebab_case">
 <div id="x:shouty_snake_case">
+<div id="x:simply_lower_case">
+<div id="x:simply_upper_case">
 <div id="x:snake_case">
 <div id="x:title_case">
 <div id="x:train_case">
@@ -1955,6 +1957,8 @@ the [`dbg` expansion option](#dbg--print-the-expansion-to-stderr-for-debugging).
 
 ## Case changing
 
+</div>
+</div>
 </div>
 </div>
 </div>
@@ -2356,7 +2360,7 @@ where T: 'l, T: TryInto<u8>
  * **$k…**: [`kebab_case`](#x:kebab_case)
  * **$l…**: [`loop_exactly_1`](#x:loop_exactly_1), [`loop_index`](#x:loop_index), [`lower_camel_case`](#x:lower_camel_case)
  * **$p…**: [`pascal_case`](#x:pascal_case), [`paste`](#x:paste), [`paste_spanned`](#x:paste_spanned)
- * **$s…**: [`select1`](#x:select1), [`shouty_kebab_case`](#x:shouty_kebab_case), [`shouty_snake_case`](#x:shouty_snake_case), [`snake_case`](#x:snake_case)
+ * **$s…**: [`select1`](#x:select1), [`shouty_kebab_case`](#x:shouty_kebab_case), [`shouty_snake_case`](#x:shouty_snake_case), [`simply_lower_case`](#x:simply_lower_case), [`simply_upper_case`](#x:simply_upper_case), [`snake_case`](#x:snake_case)
  * **$t…**: [`tattrs`](#x:tattrs), [`tdefgens`](#x:tdefgens), [`tdefkwd`](#x:tdefkwd), [`tdeftype`](#x:tdeftype), [`tdefvariants`](#x:tdefvariants), [`tgens`](#x:tgens), [`tgnames`](#x:tgnames), [`title_case`](#x:title_case), [`tmeta`](#x:tmeta), [`tname`](#x:tname), [`train_case`](#x:train_case), [`ttype`](#x:ttype), [`tvis`](#x:tvis), [`twheres`](#x:twheres)
  * **$u…**: [`upper_camel_case`](#x:upper_camel_case)
  * **$v…**: [`v_explicit_discriminant`](#x:v_explicit_discriminant), [`vattrs`](#x:vattrs), [`vdefbody`](#x:vdefbody), [`vindex`](#x:vindex), [`vmeta`](#x:vmeta), [`vname`](#x:vname), [`vpat`](#x:vpat), [`vtype`](#x:vtype)
