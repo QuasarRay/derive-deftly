@@ -252,6 +252,7 @@ macro_rules! define_cases { {
         }
     }
 } }
+#[allow(unused)] // unused if the feature is disabled
 macro_rules! impl_case {
     { $input:expr, $heck:ident } => {  heck::$heck($input).to_string() };
     { $input:expr, $heck:ident $simply:ident } => { $input.$simply() };
