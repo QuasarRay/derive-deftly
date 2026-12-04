@@ -208,9 +208,9 @@ macro_rules! define_cases { {
         #[allow(unreachable_code)]
         pub fn from_ident(
             ident: &syn::Ident,
-        ) -> Result<Self, ()> {
+        ) -> Result<Option<Self>, syn::Error> {
             let s = ident.to_string();
-            Ok(match &*s {
+            Ok(Some(match &*s {
               $(
                 $( $keyword )|* => {
                     // Minimal build, so no need to bother with a proper error.
@@ -223,8 +223,8 @@ macro_rules! define_cases { {
                     ChangeCase::$heck
                 },
               )*
-                _ => return Err(()),
-            })
+                _ => return Ok(None),
+            }))
         }
     }
 
