@@ -254,6 +254,7 @@ macro_rules! define_cases { {
 } }
 macro_rules! impl_case {
     { $input:expr, $heck:ident } => {  heck::$heck($input).to_string() };
+    { $input:expr, $heck:ident $simply:ident } => { $input.$simply() };
 }
 
 define_cases! {
@@ -267,6 +268,8 @@ define_cases! {
     AsShoutyKebabCase      "shouty_kebab_case"    Err,
     AsTitleCase            "title_case"           Err,
     AsTrainCase            "train_case"           Err,
+    SimplyLowerCase beta   "simply_lower_case"    Ok      to_lowercase,
+    SimplyUpperCase beta   "simply_upper_case"    Ok      to_uppercase,
 }
 
 //---------- TokenPastesAsIdent ----------
