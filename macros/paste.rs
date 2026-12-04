@@ -184,7 +184,7 @@ impl<O: SubstParseContext> ChangeCaseOkIn<O> {
 /// or an enum to represent a case conversion.
 /// This macro defines both.  Specifically:
 ///  * The fieldless enum `ChangeCase`.
-///  * Its `FromStr` implementation, which accepts the `$keyword`s.
+///  * Its `from_ident` implementation, which accepts the `$keyword`s.
 ///  * Its `apply()` method, which actually performs the conversion.
 ///
 /// `$heck` is the name of the `As` conversion struct in the heck
@@ -204,11 +204,13 @@ macro_rules! define_cases { {
       )*
     }
 
-    impl FromStr for ChangeCase {
-        type Err = ();
+    impl ChangeCase {
         #[allow(unreachable_code)]
-        fn from_str(s: &str) -> Result<Self, ()> {
-            Ok(match s {
+        pub fn from_ident(
+            ident: &syn::Ident,
+        ) -> Result<Self, ()> {
+            let s = ident.to_string();
+            Ok(match &*s {
               $(
                 $( $keyword )|* => {
                     // Minimal build, so no need to bother with a proper error.

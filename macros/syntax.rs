@@ -1133,7 +1133,7 @@ impl<O: SubstParseContext> Parse for Subst<O> {
         keyword! { all(any_all_contents(input)?, bool_only()?) }
         keyword! { not(in_parens(input)?.parse()?, bool_only()?) }
 
-        if let Ok(case) = kw.to_string().parse() {
+        if let Ok(case) = paste::ChangeCase::from_ident(&kw) {
             let ok = paste::ChangeCaseOkIn::new_checked(case, kw.span())?;
             let body = paste::SubstChangeCaseBody::parse(input, case)?;
             return from_sd(SD::ChangeCase(body, ok));
