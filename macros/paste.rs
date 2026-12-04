@@ -193,14 +193,14 @@ impl<O: SubstParseContext> ChangeCaseOkIn<O> {
 /// `$keyword` are the keywords we recognise for this case conversion.
 macro_rules! define_cases { {
     $(
-        $heck:ident $( $keyword:literal )* $in_paste:ident,
+        $heck:ident $($beta:ident)? $( $keyword:literal )+ $in_paste:ident,
     )*
 } => {
     #[derive(Debug, Clone, Copy)]
     pub enum ChangeCase {
       $(
         #[cfg(feature = "case")]
-        $heck,
+        $heck $( ($beta::Enabled) )?,
       )*
     }
 
@@ -220,7 +220,9 @@ macro_rules! define_cases { {
                     );
 
                     #[cfg(feature = "case")]
-                    ChangeCase::$heck
+                    ChangeCase::$heck $( (
+                        $beta::Enabled::new_for_syntax(ident.span())?
+                    ) )?
                 },
               )*
                 _ => return Ok(None),
@@ -233,7 +235,7 @@ macro_rules! define_cases { {
             match self {
               $(
                 #[cfg(feature = "case")]
-                ChangeCase::$heck =>
+                ChangeCase::$heck { .. } =>
                     heck::$heck(input).to_string(),
               )*
             }
@@ -243,7 +245,7 @@ macro_rules! define_cases { {
             match self {
               $(
                 #[cfg(feature = "case")]
-                ChangeCase::$heck => $in_paste(()),
+                ChangeCase::$heck { .. } => $in_paste(()),
               )*
             }
         }
@@ -252,7 +254,7 @@ macro_rules! define_cases { {
 
 define_cases! {
     // heck API            our keyword           outside
-    //                     (and aliases)         concat?
+    //              bets?  (and aliases)         concat?
     AsUpperCamelCase       "pascal_case" "upper_camel_case" Ok,
     AsLowerCamelCase       "lower_camel_case"     Ok,
     AsSnakeCase            "snake_case"           Ok,
