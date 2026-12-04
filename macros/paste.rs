@@ -184,7 +184,7 @@ impl<O: SubstParseContext> ChangeCaseOkIn<O> {
 /// or an enum to represent a case conversion.
 /// This macro defines both.  Specifically:
 ///  * The fieldless enum `ChangeCase`.
-///  * Its `FromStr` implementation, which accepts the `$keyword`s.
+///  * Its `from_ident` implementation, which accepts the `$keyword`s.
 ///  * Its `apply()` method, which actually performs the conversion.
 ///
 /// `$heck` is the name of the `As` conversion struct in the heck
@@ -193,22 +193,25 @@ impl<O: SubstParseContext> ChangeCaseOkIn<O> {
 /// `$keyword` are the keywords we recognise for this case conversion.
 macro_rules! define_cases { {
     $(
-        $heck:ident $( $keyword:literal )* $in_paste:ident,
+        $heck:ident $($beta:ident)? $( $keyword:literal )+ $in_paste:ident
+        $($impl_info:ident)*,
     )*
 } => {
     #[derive(Debug, Clone, Copy)]
     pub enum ChangeCase {
       $(
         #[cfg(feature = "case")]
-        $heck,
+        $heck $( ($beta::Enabled) )?,
       )*
     }
 
-    impl FromStr for ChangeCase {
-        type Err = ();
+    impl ChangeCase {
         #[allow(unreachable_code)]
-        fn from_str(s: &str) -> Result<Self, ()> {
-            Ok(match s {
+        pub fn from_ident(
+            ident: &syn::Ident,
+        ) -> Result<Option<Self>, syn::Error> {
+            let s = ident.to_string();
+            Ok(Some(match &*s {
               $(
                 $( $keyword )|* => {
                     // Minimal build, so no need to bother with a proper error.
@@ -218,11 +221,13 @@ macro_rules! define_cases { {
                     );
 
                     #[cfg(feature = "case")]
-                    ChangeCase::$heck
+                    ChangeCase::$heck $( (
+                        $beta::Enabled::new_for_syntax(ident.span())?
+                    ) )?
                 },
               )*
-                _ => return Err(()),
-            })
+                _ => return Ok(None),
+            }))
         }
     }
 
@@ -231,7 +236,8 @@ macro_rules! define_cases { {
             match self {
               $(
                 #[cfg(feature = "case")]
-                ChangeCase::$heck => heck::$heck(input).to_string(),
+                ChangeCase::$heck { .. } =>
+                    impl_case! { input, $heck $($impl_info)* },
               )*
             }
         }
@@ -240,23 +246,31 @@ macro_rules! define_cases { {
             match self {
               $(
                 #[cfg(feature = "case")]
-                ChangeCase::$heck => $in_paste(()),
+                ChangeCase::$heck { .. } => $in_paste(()),
               )*
             }
         }
     }
 } }
+#[allow(unused)] // unused if the feature is disabled
+macro_rules! impl_case {
+    { $input:expr, $heck:ident } => {  heck::$heck($input).to_string() };
+    { $input:expr, $heck:ident $simply:ident } => { $input.$simply() };
+}
 
 define_cases! {
-    // heck API       our keyword (and aliases)  our example(s)
-    AsUpperCamelCase    "pascal_case"         "upper_camel_case"   Ok,
-    AsLowerCamelCase    "lower_camel_case"                         Ok,
-    AsSnakeCase         "snake_case"                               Ok,
-    AsShoutySnakeCase   "shouty_snake_case"                        Ok,
-    AsKebabCase         "kebab_case"                               Err,
-    AsShoutyKebabCase   "shouty_kebab_case"                        Err,
-    AsTitleCase         "title_case"                               Err,
-    AsTrainCase         "train_case"                               Err,
+    // heck API            our keyword           outside  impl.
+    //              bets?  (and aliases)         concat?  info?
+    AsUpperCamelCase       "pascal_case" "upper_camel_case" Ok,
+    AsLowerCamelCase       "lower_camel_case"     Ok,
+    AsSnakeCase            "snake_case"           Ok,
+    AsShoutySnakeCase      "shouty_snake_case"    Ok,
+    AsKebabCase            "kebab_case"           Err,
+    AsShoutyKebabCase      "shouty_kebab_case"    Err,
+    AsTitleCase            "title_case"           Err,
+    AsTrainCase            "train_case"           Err,
+    SimplyLowerCase beta   "simply_lower_case"    Ok      to_lowercase,
+    SimplyUpperCase beta   "simply_upper_case"    Ok      to_uppercase,
 }
 
 //---------- TokenPastesAsIdent ----------

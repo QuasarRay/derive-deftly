@@ -1944,6 +1944,8 @@ the [`dbg` expansion option](#dbg--print-the-expansion-to-stderr-for-debugging).
 <div id="x:pascal_case">
 <div id="x:shouty_kebab_case">
 <div id="x:shouty_snake_case">
+<div id="x:simply_lower_case">
+<div id="x:simply_upper_case">
 <div id="x:snake_case">
 <div id="x:title_case">
 <div id="x:train_case">
@@ -1955,6 +1957,8 @@ the [`dbg` expansion option](#dbg--print-the-expansion-to-stderr-for-debugging).
 
 ## Case changing
 
+</div>
+</div>
 </div>
 </div>
 </div>
@@ -1988,6 +1992,10 @@ and is treated the same way.
 don't generate valid Rust identifiers and
 are only allowed within [`${concat }`](#x:concat).
 
+`simply_lower_case` and `simply_upper_case` just change the case,
+using `str::to_loweercase` and `str::to_uppercase`, and
+don't do proper Rust-style identifier case conversion.
+
 This table shows the supported case styles.
 Note that changing the case can add and remove underscores.
 The precise details are as for [`heck`],
@@ -2001,11 +2009,12 @@ which is used to implement the actual case changing.
 | `snake_case`         |                                  | `SnakeCase`                       | `snake_case`          | anywhere      |
 | `shouty_snake_case`  |                                  | `ShoutySnakeCase`                 | `SHOUTY_SNAKE_CASE`   | anywhere      |
 | `lower_camel_case`   |                                  | `LowerCamelCase`                  | `lowerCamelCase`      | anywhere      |
+| `simply_lower_case`  |                                  |                                   | `simply_lowercase`    | anywhere; [**beta**] |
+| `simply_upper_case`  |                                  |                                   | `SIMPLY_UPPERCASE`    | anywhere; [**beta**] |
 | `kebab_case`         |                                  | `KebabCase`                       | `kebab-case`          | `${concat }`  |
 | `shouty_kebab_case`  |                                  | `ShoutyKebabCase`                 | `shouty-kebab-case`   | `${concat }`  |
 | `title_case`         |                                  | `TitleCase`                       | `Title Case`          | `${concat }`  |
 | `train_case`         |                                  | `TrainCase`                       | `Train-Case`          | `${concat }`  |
-
 
 #### Examples
 
@@ -2013,6 +2022,10 @@ which is used to implement the actual case changing.
  * `${pascal_case $fname}`: `Field`, `FieldB`
  * `${pascal_case x_ $fname _y}`: `XFieldBY`
  * `$<x_ ${lower_camel_case $fname} _y>`: `x_fieldB_y`
+ * `${snake_case BitOr}`: `bit_or`
+ * `${simply_lower_case BitOr}`: `bitor`
+ * `${simply_upper_case BitOr}`: `BITOR`
+ * `${simply_upper_case ${pascal_case bit_or}}`: `BITOR`
  * `${lower_camel_case $fname}` for tuple: error, ``constructed identifier "0" is invalid``
  * `${concat ${kebab_case $fname}}`: `"field-b"`
  * `${concat ${shouty_kebab_case $fname}}`: `"FIELD-B"`
@@ -2347,7 +2360,7 @@ where T: 'l, T: TryInto<u8>
  * **$k…**: [`kebab_case`](#x:kebab_case)
  * **$l…**: [`loop_exactly_1`](#x:loop_exactly_1), [`loop_index`](#x:loop_index), [`lower_camel_case`](#x:lower_camel_case)
  * **$p…**: [`pascal_case`](#x:pascal_case), [`paste`](#x:paste), [`paste_spanned`](#x:paste_spanned)
- * **$s…**: [`select1`](#x:select1), [`shouty_kebab_case`](#x:shouty_kebab_case), [`shouty_snake_case`](#x:shouty_snake_case), [`snake_case`](#x:snake_case)
+ * **$s…**: [`select1`](#x:select1), [`shouty_kebab_case`](#x:shouty_kebab_case), [`shouty_snake_case`](#x:shouty_snake_case), [`simply_lower_case`](#x:simply_lower_case), [`simply_upper_case`](#x:simply_upper_case), [`snake_case`](#x:snake_case)
  * **$t…**: [`tattrs`](#x:tattrs), [`tdefgens`](#x:tdefgens), [`tdefkwd`](#x:tdefkwd), [`tdeftype`](#x:tdeftype), [`tdefvariants`](#x:tdefvariants), [`tgens`](#x:tgens), [`tgnames`](#x:tgnames), [`title_case`](#x:title_case), [`tmeta`](#x:tmeta), [`tname`](#x:tname), [`train_case`](#x:train_case), [`ttype`](#x:ttype), [`tvis`](#x:tvis), [`twheres`](#x:twheres)
  * **$u…**: [`upper_camel_case`](#x:upper_camel_case)
  * **$v…**: [`v_explicit_discriminant`](#x:v_explicit_discriminant), [`vattrs`](#x:vattrs), [`vdefbody`](#x:vdefbody), [`vindex`](#x:vindex), [`vmeta`](#x:vmeta), [`vname`](#x:vname), [`vpat`](#x:vpat), [`vtype`](#x:vtype)
