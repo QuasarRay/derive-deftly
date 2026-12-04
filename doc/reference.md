@@ -1988,6 +1988,10 @@ and is treated the same way.
 don't generate valid Rust identifiers and
 are only allowed within [`${concat }`](#x:concat).
 
+`simply_lower_case` and `simply_upper_case` just change the case,
+using `str::to_loweercase` and `str::to_uppercase`, and
+don't do proper Rust-style identifier case conversion.
+
 This table shows the supported case styles.
 Note that changing the case can add and remove underscores.
 The precise details are as for [`heck`],
@@ -2001,11 +2005,12 @@ which is used to implement the actual case changing.
 | `snake_case`         |                                  | `SnakeCase`                       | `snake_case`          | anywhere      |
 | `shouty_snake_case`  |                                  | `ShoutySnakeCase`                 | `SHOUTY_SNAKE_CASE`   | anywhere      |
 | `lower_camel_case`   |                                  | `LowerCamelCase`                  | `lowerCamelCase`      | anywhere      |
+| `simply_lower_case`  |                                  |                                   | `simply_lowercase`    | anywhere; [**beta**] |
+| `simply_upper_case`  |                                  |                                   | `SIMPLY_UPPERCASE`    | anywhere; [**beta**] |
 | `kebab_case`         |                                  | `KebabCase`                       | `kebab-case`          | `${concat }`  |
 | `shouty_kebab_case`  |                                  | `ShoutyKebabCase`                 | `shouty-kebab-case`   | `${concat }`  |
 | `title_case`         |                                  | `TitleCase`                       | `Title Case`          | `${concat }`  |
 | `train_case`         |                                  | `TrainCase`                       | `Train-Case`          | `${concat }`  |
-
 
 #### Examples
 
@@ -2013,6 +2018,10 @@ which is used to implement the actual case changing.
  * `${pascal_case $fname}`: `Field`, `FieldB`
  * `${pascal_case x_ $fname _y}`: `XFieldBY`
  * `$<x_ ${lower_camel_case $fname} _y>`: `x_fieldB_y`
+ * `${snake_case BitOr}`: `bit_or`
+ * `${simply_lower_case BitOr}`: `bitor`
+ * `${simply_upper_case BitOr}`: `BITOR`
+ * `${simply_upper_case ${pascal_case bit_or}}`: `BITOR`
  * `${lower_camel_case $fname}` for tuple: error, ``constructed identifier "0" is invalid``
  * `${concat ${kebab_case $fname}}`: `"field-b"`
  * `${concat ${shouty_kebab_case $fname}}`: `"FIELD-B"`
