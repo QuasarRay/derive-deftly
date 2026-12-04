@@ -193,7 +193,8 @@ impl<O: SubstParseContext> ChangeCaseOkIn<O> {
 /// `$keyword` are the keywords we recognise for this case conversion.
 macro_rules! define_cases { {
     $(
-        $heck:ident $($beta:ident)? $( $keyword:literal )+ $in_paste:ident,
+        $heck:ident $($beta:ident)? $( $keyword:literal )+ $in_paste:ident
+        $($impl_info:ident)*,
     )*
 } => {
     #[derive(Debug, Clone, Copy)]
@@ -236,7 +237,7 @@ macro_rules! define_cases { {
               $(
                 #[cfg(feature = "case")]
                 ChangeCase::$heck { .. } =>
-                    heck::$heck(input).to_string(),
+                    impl_case! { input, $heck $($impl_info)* },
               )*
             }
         }
@@ -251,10 +252,13 @@ macro_rules! define_cases { {
         }
     }
 } }
+macro_rules! impl_case {
+    { $input:expr, $heck:ident } => {  heck::$heck($input).to_string() };
+}
 
 define_cases! {
-    // heck API            our keyword           outside
-    //              bets?  (and aliases)         concat?
+    // heck API            our keyword           outside  impl.
+    //              bets?  (and aliases)         concat?  info?
     AsUpperCamelCase       "pascal_case" "upper_camel_case" Ok,
     AsLowerCamelCase       "lower_camel_case"     Ok,
     AsSnakeCase            "snake_case"           Ok,
