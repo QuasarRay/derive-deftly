@@ -233,7 +233,8 @@ macro_rules! define_cases { {
             match self {
               $(
                 #[cfg(feature = "case")]
-                ChangeCase::$heck => heck::$heck(input).to_string(),
+                ChangeCase::$heck =>
+                    heck::$heck(input).to_string(),
               )*
             }
         }
@@ -250,15 +251,16 @@ macro_rules! define_cases { {
 } }
 
 define_cases! {
-    // heck API       our keyword (and aliases)  our example(s)
-    AsUpperCamelCase    "pascal_case"         "upper_camel_case"   Ok,
-    AsLowerCamelCase    "lower_camel_case"                         Ok,
-    AsSnakeCase         "snake_case"                               Ok,
-    AsShoutySnakeCase   "shouty_snake_case"                        Ok,
-    AsKebabCase         "kebab_case"                               Err,
-    AsShoutyKebabCase   "shouty_kebab_case"                        Err,
-    AsTitleCase         "title_case"                               Err,
-    AsTrainCase         "train_case"                               Err,
+    // heck API            our keyword           outside
+    //                     (and aliases)         concat?
+    AsUpperCamelCase       "pascal_case" "upper_camel_case" Ok,
+    AsLowerCamelCase       "lower_camel_case"     Ok,
+    AsSnakeCase            "snake_case"           Ok,
+    AsShoutySnakeCase      "shouty_snake_case"    Ok,
+    AsKebabCase            "kebab_case"           Err,
+    AsShoutyKebabCase      "shouty_kebab_case"    Err,
+    AsTitleCase            "title_case"           Err,
+    AsTrainCase            "train_case"           Err,
 }
 
 //---------- TokenPastesAsIdent ----------
