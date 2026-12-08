@@ -288,13 +288,13 @@ error: attribute value for conversion to tokens must be enclosed in braces {..} 
 69 |     ${tmeta(value) as token_stream}
    |       ^^^^^^^^^^^
 
-error: un-braced, un-quoted meta values may not contain any of `<` `>` `=`; write `= "..." or `= { ... }` instead
+error: un-braced, un-quoted meta values may not contain any of `<` `>` `=`; write `= { ... }` instead
   --> ui/badmeta.rs:74:23
    |
 74 | #[deftly(value = very < wrong)]
    |                       ^
 
-error: unexpected end of input, un-bracked, un-quoted meta values may not be empty; write `= ""` or `= {}` instead
+error: unexpected end of input, un-bracked, un-quoted meta values may not be empty; write `= {}` instead
   --> ui/badmeta.rs:77:10
    |
 77 | #[derive(Deftly)]
@@ -302,7 +302,7 @@ error: unexpected end of input, un-bracked, un-quoted meta values may not be emp
    |
    = note: this error originates in the macro `::derive_deftly::derive_deftly_engine` (in Nightly builds, run with -Z macro-backtrace for more info)
 
-error: un-braced, un-quoted meta values may not contain any of `<` `>` `=`; write `= "..." or `= { ... }` instead
+error: un-braced, un-quoted meta values may not contain any of `<` `>` `=`; write `= { ... }` instead
   --> ui/badmeta.rs:84:27
    |
 84 | #[deftly(value3 = setting = inner_value)]

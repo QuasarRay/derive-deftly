@@ -676,10 +676,8 @@ impl Parse for PreprocessedValue {
             PV::Braced { brace_token, value }
         } else {
             if input.is_empty() {
-                // XXXX
-                    // remove the `= ""` from the suggestion
                 return Err(input.error(
- r#"un-bracked, un-quoted meta values may not be empty; write `= ""` or `= {}` instead"#,
+ r#"un-bracked, un-quoted meta values may not be empty; write `= {}` instead"#,
                 ));
             }
             let mut value = TokenStream::new();
@@ -688,10 +686,8 @@ impl Parse for PreprocessedValue {
                 const FORBID: &[char] = &['<', '>', '='];
                 if let TT::Punct(p) = &tt {
                     if FORBID.contains(&p.as_char()) {
-                        // XXXX
-                            // remove the `= "..."` from the suggestion
                         return Err(tt.error(
- r#"un-braced, un-quoted meta values may not contain any of `<` `>` `=`; write `= "..." or `= { ... }` instead"#
+ r#"un-braced, un-quoted meta values may not contain any of `<` `>` `=`; write `= { ... }` instead"#
                         ));
                     }
                 }
