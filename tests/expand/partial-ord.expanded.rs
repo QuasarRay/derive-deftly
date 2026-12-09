@@ -45,7 +45,10 @@ where
     }
 }
 #[automatically_derived]
-impl<F: PartialEq, G> ::core::marker::StructuralPartialEq for Enum<F, G>
+impl<
+    F: ::core::cmp::PartialEq + PartialEq,
+    G: ::core::cmp::PartialEq,
+> ::core::marker::StructuralPartialEq for Enum<F, G>
 where
     G: PartialEq,
 {}
@@ -58,13 +61,12 @@ where
     G: PartialEq,
 {
     #[inline]
-    fn eq(&self, other: &Enum<F, G>) -> bool {
-        let __self_discr = ::core::intrinsics::discriminant_value(self);
-        let __arg1_discr = ::core::intrinsics::discriminant_value(other);
-        __self_discr == __arg1_discr
+    fn eq(&self, other: &Self) -> bool {
+        ::core::intrinsics::discriminant_value(self)
+            == ::core::intrinsics::discriminant_value(other)
             && match (self, other) {
-                (Enum::Tuple(__self_0), Enum::Tuple(__arg1_0)) => __self_0 == __arg1_0,
-                (Enum::Struct { field: __self_0 }, Enum::Struct { field: __arg1_0 }) => {
+                (Self::Tuple(__self_0), Self::Tuple(__arg1_0)) => __self_0 == __arg1_0,
+                (Self::Struct { field: __self_0 }, Self::Struct { field: __arg1_0 }) => {
                     __self_0 == __arg1_0
                 }
                 _ => true,
@@ -92,7 +94,7 @@ fn main() {
 /// Without too many macros cluttering the expanded output
 fn expect(ok: bool) {
     if !ok {
-        ::core::panicking::panic("explicit panic");
+        ::core::panicking::panic_default_msg();
     }
 }
 fn expect_none<T: PartialOrd>(a: T, b: T) {

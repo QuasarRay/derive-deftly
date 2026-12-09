@@ -497,24 +497,26 @@ error: force failure (in this data structure)
 error: force failure (template error message)
    --> ui/badmeta.rs:187:13
     |
-187 |     ${error "force failure"}
-    |             ^^^^^^^^^^^^^^^
-188 | }
-189 | #[derive(Deftly)]
-    |          ------ in this derive macro expansion
-    |
-    = note: this error originates in the macro `derive_deftly_template_UnusedDueToError` which comes from the expansion of the derive macro `Deftly` (in Nightly builds, run with -Z macro-backtrace for more info)
+185 | / define_derive_deftly! {
+186 | |     UnusedDueToError beta_deftly:
+187 | |     ${error "force failure"}
+    | |             ^^^^^^^^^^^^^^^
+188 | | }
+    | |_- this error originates in the macro `derive_deftly_template_UnusedDueToError` which comes from the expansion of the derive macro `Deftly`
+189 |   #[derive(Deftly)]
+    |            ------ in this derive macro expansion
 
 error: expected `!`
    --> ui/badmeta.rs:196:9
     |
-196 |     not item;
-    |         ^^^^
-197 | }
-198 | #[derive(Deftly)]
-    |          ------ in this derive macro expansion
-    |
-    = note: this error originates in the macro `derive_deftly_template_UnusedDueToSyntax` which comes from the expansion of the derive macro `Deftly` (in Nightly builds, run with -Z macro-backtrace for more info)
+194 | / define_derive_deftly! {
+195 | |     UnusedDueToSyntax beta_deftly, expect items:
+196 | |     not item;
+    | |         ^^^^
+197 | | }
+    | |_- this error originates in the macro `derive_deftly_template_UnusedDueToSyntax` which comes from the expansion of the derive macro `Deftly`
+198 |   #[derive(Deftly)]
+    |            ------ in this derive macro expansion
 
 error: expected one of `!` or `::`, found `item`
  --> $OUT_DIR[derive-deftly-macros]/derive-deftly~expansions~/dd-350f8b3069c82db53d5233ea.rs

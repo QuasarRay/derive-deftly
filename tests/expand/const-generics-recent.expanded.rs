@@ -64,7 +64,7 @@ fn main() {
     let _ = Enum::Tuple([42; 2]);
     let assert = |ok: bool| {
         if !ok {
-            ::core::panicking::panic("explicit panic");
+            ::core::panicking::panic_default_msg();
         }
     };
     assert(!false);

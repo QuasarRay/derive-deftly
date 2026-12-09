@@ -1,76 +1,116 @@
 error: must be within a field, so within a field repeat group
   --> ui/dbgdump.rs:13:14
    |
-13 |     ${dbg { $fname }}
-   |              ^^^^^
+ 3 | / define_derive_deftly! {
+ 4 | |     BasicDbgs:
+ 5 | |
+ 6 | |     ${dbg { fn $<$tdefkwd _fn>() {} }}
+...  |
+13 | |     ${dbg { $fname }}
+   | |              ^^^^^
+...  |
+16 | |     ${if dbg("error", is_empty($fname)) {}}
+17 | | }
+   | |_- this error originates in the macro `derive_deftly_template_BasicDbgs` which comes from the expansion of the derive macro `Deftly`
 ...
-38 | #[derive(Deftly)]
-   |          ------ in this derive macro expansion
-   |
-   = note: this error originates in the macro `derive_deftly_template_BasicDbgs` which comes from the expansion of the derive macro `Deftly` (in Nightly builds, run with -Z macro-backtrace for more info)
+38 |   #[derive(Deftly)]
+   |            ------ in this derive macro expansion
 
 error: must be within a field, so within a field repeat group
   --> ui/dbgdump.rs:14:22
    |
-14 |     ${dbg "error" { $fname }}
-   |                      ^^^^^
+ 3 | / define_derive_deftly! {
+ 4 | |     BasicDbgs:
+ 5 | |
+ 6 | |     ${dbg { fn $<$tdefkwd _fn>() {} }}
+...  |
+14 | |     ${dbg "error" { $fname }}
+   | |                      ^^^^^
+15 | |     ${if dbg(is_empty($fname)) {}}
+16 | |     ${if dbg("error", is_empty($fname)) {}}
+17 | | }
+   | |_- this error originates in the macro `derive_deftly_template_BasicDbgs` which comes from the expansion of the derive macro `Deftly`
 ...
-38 | #[derive(Deftly)]
-   |          ------ in this derive macro expansion
-   |
-   = note: this error originates in the macro `derive_deftly_template_BasicDbgs` which comes from the expansion of the derive macro `Deftly` (in Nightly builds, run with -Z macro-backtrace for more info)
+38 |   #[derive(Deftly)]
+   |            ------ in this derive macro expansion
 
 error: must be within a field, so within a field repeat group
   --> ui/dbgdump.rs:15:24
    |
-15 |     ${if dbg(is_empty($fname)) {}}
-   |                        ^^^^^
+ 3 | / define_derive_deftly! {
+ 4 | |     BasicDbgs:
+ 5 | |
+ 6 | |     ${dbg { fn $<$tdefkwd _fn>() {} }}
+...  |
+15 | |     ${if dbg(is_empty($fname)) {}}
+   | |                        ^^^^^
+16 | |     ${if dbg("error", is_empty($fname)) {}}
+17 | | }
+   | |_- this error originates in the macro `derive_deftly_template_BasicDbgs` which comes from the expansion of the derive macro `Deftly`
 ...
-38 | #[derive(Deftly)]
-   |          ------ in this derive macro expansion
-   |
-   = note: this error originates in the macro `derive_deftly_template_BasicDbgs` which comes from the expansion of the derive macro `Deftly` (in Nightly builds, run with -Z macro-backtrace for more info)
+38 |   #[derive(Deftly)]
+   |            ------ in this derive macro expansion
 
 error: must be within a field, so within a field repeat group
   --> ui/dbgdump.rs:16:33
    |
-16 |     ${if dbg("error", is_empty($fname)) {}}
-   |                                 ^^^^^
+ 3 | / define_derive_deftly! {
+ 4 | |     BasicDbgs:
+ 5 | |
+ 6 | |     ${dbg { fn $<$tdefkwd _fn>() {} }}
+...  |
+16 | |     ${if dbg("error", is_empty($fname)) {}}
+   | |                                 ^^^^^
+17 | | }
+   | |_- this error originates in the macro `derive_deftly_template_BasicDbgs` which comes from the expansion of the derive macro `Deftly`
 ...
-38 | #[derive(Deftly)]
-   |          ------ in this derive macro expansion
-   |
-   = note: this error originates in the macro `derive_deftly_template_BasicDbgs` which comes from the expansion of the derive macro `Deftly` (in Nightly builds, run with -Z macro-backtrace for more info)
+38 |   #[derive(Deftly)]
+   |            ------ in this derive macro expansion
 
 error: expansion only valid in enums
   --> ui/dbgdump.rs:23:21
    |
-23 |         $( ${dbg { $vname }} )
-   |                     ^^^^^
+19 | / define_derive_deftly! {
+20 | |     Contexts beta_deftly:
+21 | |
+22 | |     ${ignore
+23 | |         $( ${dbg { $vname }} )
+   | |                     ^^^^^
+...  |
+28 | | }
+   | |_- this error originates in the macro `derive_deftly_template_Contexts` which comes from the expansion of the derive macro `Deftly`
 ...
-43 | #[derive(Deftly)]
-   |          ------ in this derive macro expansion
-   |
-   = note: this error originates in the macro `derive_deftly_template_Contexts` which comes from the expansion of the derive macro `Deftly` (in Nightly builds, run with -Z macro-backtrace for more info)
+43 |   #[derive(Deftly)]
+   |            ------ in this derive macro expansion
 
 error: expansion only valid in enums
   --> ui/dbgdump.rs:23:21
    |
-23 |         $( ${dbg { $vname }} )
-   |                     ^^^^^
+19 | / define_derive_deftly! {
+20 | |     Contexts beta_deftly:
+21 | |
+22 | |     ${ignore
+23 | |         $( ${dbg { $vname }} )
+   | |                     ^^^^^
+...  |
+28 | | }
+   | |_- this error originates in the macro `derive_deftly_template_Contexts` which comes from the expansion of the derive macro `Deftly`
 ...
-46 | #[derive(Deftly)]
-   |          ------ in this derive macro expansion
-   |
-   = note: this error originates in the macro `derive_deftly_template_Contexts` which comes from the expansion of the derive macro `Deftly` (in Nightly builds, run with -Z macro-backtrace for more info)
+46 |   #[derive(Deftly)]
+   |            ------ in this derive macro expansion
 
 error: must be within a field, so within a field repeat group
   --> ui/dbgdump.rs:35:34
    |
-35 |     $<${dbg "paste error" { "x" $fname "y" }}>
-   |                                  ^^^^^
+30 | / define_derive_deftly! {
+31 | |     Pastes:
+32 | |
+33 | |     fn $<${dbg "paste" { "pasting_" $ttype "_pasted" }}>() {}
+34 | |
+35 | |     $<${dbg "paste error" { "x" $fname "y" }}>
+   | |                                  ^^^^^
+36 | | }
+   | |_- this error originates in the macro `derive_deftly_template_Pastes` which comes from the expansion of the derive macro `Deftly`
 ...
-58 | #[derive(Deftly)]
-   |          ------ in this derive macro expansion
-   |
-   = note: this error originates in the macro `derive_deftly_template_Pastes` which comes from the expansion of the derive macro `Deftly` (in Nightly builds, run with -Z macro-backtrace for more info)
+58 |   #[derive(Deftly)]
+   |            ------ in this derive macro expansion

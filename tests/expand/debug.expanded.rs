@@ -22,7 +22,7 @@ struct PrettyVec<T>(Vec<T>);
 impl<T: ::core::fmt::Debug> ::core::fmt::Debug for PrettyVec<T> {
     #[inline]
     fn fmt(&self, f: &mut ::core::fmt::Formatter) -> ::core::fmt::Result {
-        ::core::fmt::Formatter::debug_tuple_field1_finish(f, "PrettyVec", &&self.0)
+        ::core::fmt::Formatter::debug_struct_field1_finish(f, "PrettyVec", &&self.0)
     }
 }
 impl<T: Clone> From<&Vec<T>> for PrettyVec<T> {
@@ -65,19 +65,21 @@ fn main() {
         opaque: Opaque,
         custom: 'y',
     };
-    match (
-        &DebugExt::to_debug(&dt),
-        &"DataType { foo: 42, bar: PrettyVec([\"a\", \"bar\"]), custom: 121 }",
-    ) {
-        (left_val, right_val) => {
-            if !(*left_val == *right_val) {
-                let kind = ::core::panicking::AssertKind::Eq;
-                ::core::panicking::assert_failed(
-                    kind,
-                    &*left_val,
-                    &*right_val,
-                    ::core::option::Option::None,
-                );
+    {
+        match (
+            &DebugExt::to_debug(&dt),
+            &"DataType { foo: 42, bar: PrettyVec([\"a\", \"bar\"]), custom: 121 }",
+        ) {
+            (left_val, right_val) => {
+                if !(*left_val == *right_val) {
+                    let kind = ::core::panicking::AssertKind::Eq;
+                    ::core::panicking::assert_failed(
+                        kind,
+                        &*left_val,
+                        &*right_val,
+                        ::core::option::Option::None,
+                    );
+                }
             }
         }
     };

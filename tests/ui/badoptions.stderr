@@ -1,13 +1,15 @@
 error: expected one of `!` or `::`, found `template`
   --> ui/badoptions.rs:10:12
    |
-10 |     broken template;
-   |            ^^^^^^^^ expected one of `!` or `::`
-...
-13 | #[derive(Deftly)]
-   |          ------ in this derive macro expansion
-   |
-   = note: this error originates in the macro `derive_deftly_template_BadOptionsTemplate` which comes from the expansion of the derive macro `Deftly` (in Nightly builds, run with -Z macro-backtrace for more info)
+ 8 | / define_derive_deftly! {
+ 9 | |     BadOptionsTemplate:
+10 | |     broken template;
+   | |            ^^^^^^^^ expected one of `!` or `::`
+11 | | }
+   | |_- this error originates in the macro `derive_deftly_template_BadOptionsTemplate` which comes from the expansion of the derive macro `Deftly`
+12 |
+13 |   #[derive(Deftly)]
+   |            ------ in this derive macro expansion
 
 error: unknown derive-deftly option
   --> ui/badoptions.rs:19:22
@@ -129,13 +131,16 @@ error: reference involved in too-deep expansion/condition, depth 0
 error: expected `!`
   --> ui/badoptions.rs:81:34
    |
-81 |     pub use $crate as thing; bad syntax;
-   |                                  ^^^^^^
-...
-84 | #[derive(Deftly)]
-   |          ------ in this derive macro expansion
-   |
-   = note: this error originates in the macro `derive_deftly_template_FailedExpectation` which comes from the expansion of the derive macro `Deftly` (in Nightly builds, run with -Z macro-backtrace for more info)
+77 | / define_derive_deftly! {
+78 | |     FailedExpectation expect items:
+...  |
+81 | |     pub use $crate as thing; bad syntax;
+   | |                                  ^^^^^^
+82 | | }
+   | |_- this error originates in the macro `derive_deftly_template_FailedExpectation` which comes from the expansion of the derive macro `Deftly`
+83 |
+84 |   #[derive(Deftly)]
+   |            ------ in this derive macro expansion
 
 error: expected one of `!` or `::`, found `syntax`
  --> $OUT_DIR[derive-deftly-macros]/derive-deftly~expansions~/dd-adbc4d0ef1f0204d1697c334.rs

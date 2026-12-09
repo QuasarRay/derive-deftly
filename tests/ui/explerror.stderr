@@ -88,13 +88,16 @@ error: just from Throws (in this data structure)
 error: just from Throws (template error message)
   --> ui/explerror.rs:22:21
    |
-22 |     ${error message="just from Throws"}
-   |                     ^^^^^^^^^^^^^^^^^^
-...
-26 | #[derive(Deftly)]
-   |          ------ in this derive macro expansion
-   |
-   = note: this error originates in the macro `derive_deftly_template_Throws` which comes from the expansion of the derive macro `Deftly` (in Nightly builds, run with -Z macro-backtrace for more info)
+20 | / define_derive_deftly! {
+21 | |     Throws beta_deftly:
+22 | |     ${error message="just from Throws"}
+   | |                     ^^^^^^^^^^^^^^^^^^
+23 | |     $( ${error message="from Throw at ftype" span=$ftype} )
+24 | | }
+   | |_- this error originates in the macro `derive_deftly_template_Throws` which comes from the expansion of the derive macro `Deftly`
+25 |
+26 |   #[derive(Deftly)]
+   |            ------ in this derive macro expansion
 
 error: from Throw at ftype (reported by Throws)
   --> ui/explerror.rs:29:13
@@ -111,10 +114,13 @@ error: from Throw at ftype (in this field)
 error: from Throw at ftype (template error message)
   --> ui/explerror.rs:23:24
    |
-23 |     $( ${error message="from Throw at ftype" span=$ftype} )
-   |                        ^^^^^^^^^^^^^^^^^^^^^
-...
-26 | #[derive(Deftly)]
-   |          ------ in this derive macro expansion
-   |
-   = note: this error originates in the macro `derive_deftly_template_Throws` which comes from the expansion of the derive macro `Deftly` (in Nightly builds, run with -Z macro-backtrace for more info)
+20 | / define_derive_deftly! {
+21 | |     Throws beta_deftly:
+22 | |     ${error message="just from Throws"}
+23 | |     $( ${error message="from Throw at ftype" span=$ftype} )
+   | |                        ^^^^^^^^^^^^^^^^^^^^^
+24 | | }
+   | |_- this error originates in the macro `derive_deftly_template_Throws` which comes from the expansion of the derive macro `Deftly`
+25 |
+26 |   #[derive(Deftly)]
+   |            ------ in this derive macro expansion
