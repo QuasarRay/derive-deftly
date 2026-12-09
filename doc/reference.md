@@ -661,12 +661,10 @@ Accesses macro parameters passed via `#[deftly(...)]` attributes.
    `NAME = ...VALUE...` can be
 
    * **`NAME = { VALUE }`**: Rust code, enclosed in in curly brackets.
-     (**beta**)
    * **`NAME = VALUE`**: Rust code (nonempty),
      terminated by the next comma, or closing `)`.
      Angle brackets `< >` and equals `=` are only allowed in `VALUE`
      inside `( )` or `{ }`, to avoid ambiguity.
-     (**beta**)
    * **`NAME = "VALUE"`**: a string literal, which is re-parsed as Rust code
      (unless otherwise stated, below).
 
@@ -789,38 +787,29 @@ Accesses macro parameters passed via `#[deftly(...)]` attributes.
    were written directly instead of inside the `$Xmeta`.
    The `DEFAULT` is not syntax-checked against the `as`,
 
- * **`${Xmeta(...) .. , quoted strip | quoted rigorous | quoted retain}`** ([**beta**]):
+ * **`${Xmeta(...) .. , quoted strip | quoted rigorous | quoted retain}`:
 
-   Specifies how to handle `NAME = "..."` in a `#[deftly]`:
-
-   * **No `quoted`** specified:
-
-     Only `NAME = "VALUE"` is supported.
-     The quotes are always stripped and the content re-parsed as Rust code.
-
-     This is currently the default.
+   Specifies how `as expr` should handle `#[deftly(NAME = "...")]`:
 
    * **`quoted strip`**:
 
      If `NAME = "VALUE"` is specified, the quotes are stripped,
      and the content is reparsed as Rust code.
 
-     This will probably become the default in future.
+     This is the default.
 
    * **`quoted rigorous`**:
 
      For `as expr`,
      `NAME = "VALUE"` is forbidden,
      because it's ambiguous.
+     Users must write `NAME = ("VALUE")` or `NAME = VALUE`.
 
      This can be helpful for transition to unquoted attribute values,
      if expression(s) of string type are (possibly) expected, since
      existing attributes would be silently misinterpreted by `quoted strip`.
 
-     With `SYNTYPE`s other than `as expr`
-     the quotes are always stripped and the contents reparsed.
-
-     This may become the recommended mode for new templates,
+     This is the recommended mode for new templates,
      and should typically be set via the
      [`meta_quoted`](#eo:meta_quoted) template option.
 
@@ -834,19 +823,11 @@ Accesses macro parameters passed via `#[deftly(...)]` attributes.
      With `SYNTYPE`s other than `as expr`
      the quotes are always stripped and the contents reparsed.
 
-   Available only in [**beta**].
-
    The default can be overridden by the
    [`meta_quoted` template option](#eo:meta_quoted).
 
-   <!--
-
-   TODO When this feature is stabilised, it will affect only
-   `as expr`, and we can change its summary to:
-
-   > Specifies how to handle `NAME = "..."` with `as expr` in a `#[deftly]`
-
-   -->
+   With `SYNTYPE`s other than `as expr` and `as str`
+   the quotes are always stripped from `"..."` and the contents reparsed.
 
 When expanding `${Xmeta}`,
 it is an error if the value was not specified in the driver,
@@ -2130,15 +2111,17 @@ the [`$dbg_all_keywords` expansion](#dbg--dbg_all_keywords--debugging-output).
 
 <div id="eo:meta_quoted">
 
-### `meta_quoted` -- control (de)quoting of attribute values (**beta**)
+### `meta_quoted` -- control (de)quoting of attribute values
 
 </div>
 
-Changes the default for [`${Xmeta(...) as ...}`](#x:fmeta),
-in a template, to:
+Changes the default for [`${Xmeta(...) as expr}`](#x:fmeta),
+in this template, to:
 
-  * **`quoted strip`** (allow unquoted values, strip any quotes), or
-  * **`quoted rigorous`** (only allow quoted values if unambiguous), or
+  * **`quoted strip`** (allow unquoted values, strip any quotes)
+    (default), or
+  * **`quoted rigorous`** (only allow quoted values if unambiguous)
+    (**recommended**), or
   * **`quoted retain`** (allow unquoted values,
     `as expr` does not strip `"..."` and yields the provided literal).
 
@@ -2146,18 +2129,6 @@ This option is only allowed in a template,
 not in a driver's `#[derive_deftly]` attribute.
 If affects the whole template including `$Xmeta` expansions
 in any imported modules.
-
-Available only in [**beta**].
-In the future, `quoted strip` will probably become the default.
-
-<!--
-TODO When this feature is stabilised, it will affect only
-`as expr`, and we can change its summary to:
-
-> Changes the default for [`${Xmeta(...) as expr}`](#x:fmeta),
-> in this module or template, to:
-
--->
 
 <div id="eo:emit_use_stmt">
 
