@@ -238,7 +238,7 @@ and we want to handle that breakage in a controlled fashion.
 If your MR branch fails the clippy job, you can repro locally with:
 
 ```text
-rustup toolchain add 1.93
+rustup toolchain add 1.100
 rustup component add clippy
 cargo +1.93 clippy --locked --workspace --all-features
 ```
