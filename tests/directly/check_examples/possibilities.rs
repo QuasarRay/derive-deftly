@@ -174,7 +174,6 @@ impl PossibilitiesExample {
 fn poc() {
     INPUT_FILE.set(Some(InputFile {
         input_file: "<poc>",
-        quoted_mode: None,
     }));
 
     let driver: syn::DeriveInput = parse_quote! {
