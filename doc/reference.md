@@ -55,7 +55,7 @@
       * [`expect items`, `expect expr` -- syntax check the expansion](#expect-items-expect-expr--syntax-check-the-expansion)
       * [`for struct`, `for enum`, `for union` -- Insist on a particular driver kind](#for-struct-for-enum-for-union--insist-on-a-particular-driver-kind)
       * [`dbg` -- Print the expansion to stderr, for debugging](#dbg--print-the-expansion-to-stderr-for-debugging)
-      * [`meta_quoted` -- control (de)quoting of attribute values (**beta**)](#meta_quoted--control-dequoting-of-attribute-values-beta)
+      * [`meta_quoted` -- control (de)quoting of attribute values](#meta_quoted--control-dequoting-of-attribute-values)
       * [`emit_use_stmt` -- Emit a `use` statement to help with scoping and ordering (**beta**)](#emit_use_stmt--emit-a-use-statement-to-help-with-scoping-and-ordering-beta)
       * [`beta_deftly` -- Enable unstable template features](#beta_deftly--enable-unstable-template-features)
       * [Expansion options example](#expansion-options-example)
