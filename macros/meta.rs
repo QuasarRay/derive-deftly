@@ -1169,11 +1169,9 @@ pub enum QuotedMode {
     Retain,
 }
 
-pub use QuotedMode as QuotedModeMode; // XXXX transitional
-
 impl Parse for QuotedMode {
     fn parse(input: ParseStream) -> syn::Result<Self> {
-        let mode: DdOptVal<QuotedModeMode> = input.parse()?;
+        let mode: DdOptVal<QuotedMode> = input.parse()?;
         let mode = mode.value;
         Ok(mode)
     }
@@ -1417,7 +1415,7 @@ where
     T: Parse + ToTokens,
 {
     use AsValueHandling as AVH;
-    use QuotedModeMode as QMM;
+    use QuotedMode as QM;
 
     let err = |m| {
         Err([(val.span(), "attribute value"), (tspan, "template")].error(m))
@@ -1434,9 +1432,9 @@ where
         PV::Quoted { value } => match as_value_handling {
             AVH::Normal | AVH::NoBare => metavalue_lit_reparse(value)?,
             AVH::Expr => match quoted {
-                QMM::Strip => metavalue_lit_reparse(value)?,
-                QMM::Retain => value.to_token_stream(),
-                QMM::Rigorous => {
+                QM::Strip => metavalue_lit_reparse(value)?,
+                QM::Retain => value.to_token_stream(),
+                QM::Rigorous => {
                     return err(format_args!(
                         r#"string literal attribute value is ambiguous; use `( )` or `{{ }}`"#
                     ))
