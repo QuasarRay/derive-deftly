@@ -292,7 +292,7 @@ Use this to select a corresponding Nightly Rust and container image:
 
 To parse the json, You can use a rune like this:
 <br>
-`curl https://www.chiark.greenend.org.uk/~ian/docker-tags-history/rustlang,rust/tags.2025-02-10T13:08+00:00.gz | zcat | jq -r '.results[] | select(.name | match("^nightly-bookworm$")) | .images[] | select(.architecture | match("^amd64"))'`
+`curl https://www.chiark.greenend.org.uk/~ian/docker-tags-history/rustlang,rust/tags.2025-02-10T13:08+00:00.gz | zcat | jq -r '.results[] | select(.name | match("^nightly-trixie$")) | .images[] | select(.architecture | match("^amd64"))'`
 
 Pick a date just before upstream Rust branched for a release
 (see the [rust forge](https://forge.rust-lang.org/)), since that way
@@ -302,7 +302,7 @@ use the `jq` rune to get the sha256 image digest.
 
 (The Docker official way seems to be to visit
   <https://hub.docker.com/r/rustlang/rust/tags>
-and look for the `nightly-bookworm` tag, or whatever.
+and look for the `nightly-trixie` tag, or whatever.
 However, as far as I can tell historical information is not available,
 even though the images *are* retained!)
 
