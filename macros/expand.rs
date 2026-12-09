@@ -86,7 +86,7 @@ impl SubstVType {
     ) -> syn::Result<()> {
         let expand_spec_or_sd =
             |out: &mut _,
-             spec: &Option<Argument<TokenAccumulator>>,
+             spec: &Option<Argument>,
              sd: SubstDetails<TokenAccumulator>| {
                 if let Some(spec) = spec {
                     spec.expand(ctx.as_general(), out);
@@ -327,6 +327,9 @@ where
         out: &mut O,
         kw_span: Span,
     ) -> syn::Result<()> {
+        use generics::FilterMode as GFM;
+        use WantPunctComposable as WPC;
+
         // eprintln!("@@@@@@@@@@@@@@@@@@@@ EXPAND {:?}", self);
 
         let ctx = gctx.full_ctx(kw_span);
@@ -335,86 +338,25 @@ where
             sm.expand(ctx?, kw_span, out, meta)
         };
 
-        // Methods for handling generics.  Most take `composable: bool`,
-        // which lets us control the trailing comma.  This is desirable
-        // because we should include it for expansions like $tgens that the
-        // user can append things to, but ideally *not* for expansions like
-        // $ttype that the user can't.
-        let do_tgnames = |out: &mut TokenAccumulator,
-                          ctx: &Context,
-                          composable| {
-            for pair in ctx.top.generics.params.pairs() {
-                use syn::GenericParam as GP;
-                match pair.value() {
-                    GP::Type(t) => out.append(&t.ident),
-                    GP::Const(c) => out.append(&c.ident),
-                    GP::Lifetime(l) => out.append(&l.lifetime),
-                }
-                out.append_maybe_punct_composable(&pair.punct(), composable);
-            }
-        };
-        let do_tgens_nodefs = |out: &mut TokenAccumulator| {
-            for pair in ctx?.top.generics.params.pairs() {
-                use syn::GenericParam as GP;
-                let out_attrs = |out: &mut TokenAccumulator, attrs: &[_]| {
-                    attrs.iter().for_each(|attr| out.append(attr));
-                };
-                match pair.value() {
-                    GP::Type(t) => {
-                        out_attrs(out, &t.attrs);
-                        out.append(&t.ident);
-                        out.append(&t.colon_token);
-                        out.append(&t.bounds);
-                    }
-                    GP::Const(c) => {
-                        out_attrs(out, &c.attrs);
-                        out.append(&c.const_token);
-                        out.append(&c.ident);
-                        out.append(&c.colon_token);
-                        out.append(&c.ty);
-                    }
-                    GP::Lifetime(l) => out.append(&l),
-                }
-                out.with_tokens(|out| {
-                    pair.punct().to_tokens_punct_composable(out);
-                });
-            }
-            Ok::<_, MissingContextError>(())
-        };
-        let do_tgens =
-            |out: &mut TokenAccumulator, ctx: &Context, composable: bool| {
-                out.append_maybe_punct_composable(
-                    &ctx.top.generics.params,
-                    composable,
+        let do_tgens = |np, out: &mut O, filter_mode: generics::FilterMode| {
+            out.append_tokens_with(np, |out| {
+                generics::expand_tgens(
+                    ctx?,
+                    out,
+                    WPC::Composable,
+                    filter_mode,
                 );
-            };
-
-        // There are three contexts where the top-level type
-        // name might occur with generics, and two syntaxes:
-        //   referring to the type    $ttype     Type::<G>
-        //   impl'ing for the type    $ttype     Type::<G>
-        //   defining a new type      $tdeftype  Type<G: bounds>
-        // Handles $ttype and $tdeftype, and, indirectly, $vtype
-        let do_ttype = |out: &mut O, colons: Option<()>, do_some_gens| {
-            let _: &dyn Fn(&mut _, _, bool) = do_some_gens; // specify type
-            let ctx = ctx?;
-            let gens = &ctx.top.generics;
-            let colons = gens
-                .lt_token
-                .and_then(|_| colons.map(|()| Token![::](kw_span)));
-            out.append_idpath(
+                Ok(())
+            })
+        };
+        let do_ttype = |out, colons: Option<_>, filter_mode| {
+            generics::expand_ttype(
+                ctx?,
+                out,
                 kw_span,
-                |_| {},
-                &ctx.top.ident,
-                |out| {
-                    out.append(colons);
-                    out.append(gens.lt_token);
-                    do_some_gens(out, ctx, false);
-                    out.append(gens.gt_token);
-                },
-                Grouping::Ungrouped,
-            )
-            .unwrap_or_else(|e| e.unreachable());
+                colons.map(|()| Token![::](kw_span)),
+                filter_mode,
+            );
             Ok::<_, MissingContextError>(())
         };
 
@@ -447,8 +389,8 @@ where
 
         match self {
             SD::tname(_) => out.append_identfrag_toks(&ctx?.top.ident)?,
-            SD::ttype(_) => do_ttype(out, Some(()), &do_tgnames)?,
-            SD::tdeftype(_) => do_ttype(out, None, &do_tgens)?,
+            SD::ttype(_) => do_ttype(out, Some(()), GFM::Names)?,
+            SD::tdeftype(_) => do_ttype(out, None, GFM::Complete)?,
             SD::vname(_) => {
                 out.append_identfrag_toks(&ctx?.syn_variant(&kw_span)?.ident)?
             }
@@ -474,7 +416,7 @@ where
             SD::findex(..) => do_index(out, ctx?.field(&kw_span)?.index)?,
 
             SD::Xmeta(sm) => do_meta(sm, out, sm.pmetas(ctx?, kw_span)?)?,
-            SD::error(e, _) => e.throw(gctx, kw_span)?,
+            SD::error(e, _) => e.throw(gctx, kw_span, gctx.error_loc())?,
 
             SD::Vis(vis, at) => {
                 out.append_tokens(at, vis.syn_vis(ctx?, kw_span)?)?
@@ -507,19 +449,11 @@ where
                 ra.expand(ctx?, out, &ctx?.field(&kw_span)?.field.attrs)
             })?,
 
-            SD::tgens(np, ..) => out.append_tokens_with(np, |out| {
-                do_tgens_nodefs(out)?;
-                Ok(())
-            })?,
-            SD::tdefgens(np, ..) => out.append_tokens_with(np, |out| {
-                do_tgens(out, ctx?, true);
-                Ok(())
-            })?,
-            SD::tgnames(np, ..) => out.append_tokens_with(np, |out| {
-                do_tgnames(out, ctx?, true);
-                Ok(())
-            })?,
+            SD::tgens(np, ..) => do_tgens(np, out, GFM::NoDefs)?,
+            SD::tdefgens(np, ..) => do_tgens(np, out, GFM::Complete)?,
+            SD::tgnames(np, ..) => do_tgens(np, out, GFM::Names)?,
             SD::twheres(np, ..) => out.append_tokens_with(np, |out| {
+                // note similar code in generics for `$impl`
                 if let Some(clause) = &ctx?.top.generics.where_clause {
                     out.with_tokens(|out| {
                         clause.predicates.to_tokens_punct_composable(out);
@@ -527,6 +461,7 @@ where
                 }
                 Ok(())
             })?,
+            SD::GensCollate(b) => b.expand(gctx, out, kw_span)?,
 
             SD::vpat(v, np, ..) => out.append_tokens_with(np, |out| {
                 // This comment prevents rustfmt making this unlike the others
@@ -536,6 +471,22 @@ where
                 v.expand(ctx?, out, kw_span, SD::ttype(Default::default()))
             })?,
 
+            SD::v_explicit_discriminant(at) => {
+                let expr = ctx?.v_explicit_discriminant(kw_span)?.map_err(
+                    |n: NoVariantExlicitDiscriminant| kw_span.error(n),
+                )?;
+                out.append_tokens(at, Grouping::surround_parens(expr))?;
+            }
+
+            SD::loop_index(..) => {
+                do_index(out, gctx.within_loop_body(kw_span)?.yes_i)?
+            }
+            SD::for_loop_count(flc, ..) => do_index(out, flc.count(ctx?)?)?,
+
+            SD::Impl(content, at, ..) => out.append_tokens_with(at, |out| {
+                content.expand(ctx?, out, kw_span);
+                Ok(())
+            })?,
             SD::tdefvariants(content, np, ..) => {
                 let delim = if ctx?.is_enum() {
                     Some(Delimiter::Brace)
@@ -588,22 +539,18 @@ where
             SD::paste(content, ..) => {
                 paste::expand(gctx, kw_span, content, out)?;
             }
-            SD::paste_spanned(span, content, ..) => {
-                let span = span.span_from_arg(gctx).unwrap_or_else(|e| {
-                    out.record_error(e);
-                    kw_span
-                });
-                paste::expand(gctx, span, content, out)?;
+            SD::paste_spanned(body, ..) => body.expand(gctx, kw_span, out)?,
+            SD::ChangeCase(body, ..) => body.expand(gctx, kw_span, out)?,
+            SD::concat(content, _not_in_bool, not_in_paste) => {
+                content.expand_onto(kw_span, gctx, not_in_paste, out);
             }
-            SD::ChangeCase(content, case, ..) => {
-                let mut items = paste::Items::new(kw_span);
-                content.expand(gctx, &mut items);
-                items.assemble(out, Some(*case))?;
+            SD::StringTemplate(content, _not_in_bool, not_in_paste) => {
+                content.expand_onto(kw_span, gctx, not_in_paste, out);
             }
-            SD::concat(content, _not_in_bool, not_in_paste, _) => {
-                let mut accum = concat::Accumulator::new_with_span(kw_span);
-                content.expand(gctx, &mut accum);
-                accum.finish_onto(not_in_paste, out);
+            SD::DocTemplate(content, _nb, allow_tokens) => {
+                out.append_tokens_with(allow_tokens, |out| {
+                    content.expand(gctx, out)
+                })?;
             }
 
             SD::define(..) | SD::defcond(..) => out.write_error(
@@ -624,9 +571,9 @@ where
                 content.expand(gctx, &mut ignore);
                 let () = ignore.ignore_impl()?;
             }
-            SD::when(..) => out.write_error(
+            SD::when(..) | SD::loop_exactly_1(..) => out.write_error(
                 &kw_span,
-                "internal error - misplaced ${when } detected too late!",
+ "internal error - misplaced ${when } or ${loop_exactly_1} detected too late!",
             ),
             SD::If(conds, ..) => conds.expand(gctx, out)?,
             SD::select1(conds, ..) => conds.expand_select1(gctx, out)?,
@@ -640,9 +587,13 @@ where
             SD::is_struct(bo)
             | SD::is_enum(bo)
             | SD::is_union(bo)
+            | SD::v_is_first(bo, ..)
+            | SD::f_is_first(bo, ..)
             | SD::v_is_unit(bo)
             | SD::v_is_tuple(bo)
             | SD::v_is_named(bo)
+            | SD::loop_initial(bo, ..)
+            | SD::loop_final(bo, ..)
             | SD::is_empty(bo, _)
             | SD::approx_equal(bo, _)
             | SD::False(bo)
@@ -685,14 +636,13 @@ impl<O: ExpansionOutput> DbgDumpRequest<O> {
 }
 
 impl ExplicitError {
-    pub fn throw<'c, T>(
-        &self,
+    pub fn throw<'s, 'l, 'c, T>(
+        &'s self,
         gctx: GeneralContext<'c>,
         kw_span: Span,
+        gctx_locs: impl IntoIterator<Item = ErrorLoc<'l>> + 'l,
     ) -> Result<T, syn::Error> {
-        let mut message = concat::Accumulator::new_with_span(kw_span);
-        self.message.expand(gctx, &mut message);
-        let message = message.finish_literal()?;
+        let message = self.message.expand_to_lit(kw_span, gctx)?;
 
         let explicit_loc = self
             .span
@@ -711,8 +661,8 @@ impl ExplicitError {
 
         let message_loc = (message.span(), "template error message");
         let locs = chain!(
-            explicit_loc.as_ref().map(|(s, f)| (*s, &**f)), //
-            gctx.error_loc(),
+            explicit_loc.as_ref().map(|(s, f)| (*s, &**f)),
+            gctx_locs.into_iter().map(|l| l), // lifetime fu
             [message_loc],
         )
         .collect_vec();
@@ -754,10 +704,13 @@ impl DefinitionName {
                 paste::expand(ctx, def.body_span, content, out)?;
             }
             DefinitionBody::Concat(content) => {
-                let mut inner =
-                    concat::Accumulator::new_with_span(def.body_span);
-                content.expand(ctx, &mut inner);
-                inner.finish_onto(&not_in_paste()?, out);
+                content.expand_onto(def.body_span, ctx, &not_in_paste()?, out);
+            }
+            DefinitionBody::LitStr(content) => {
+                // Even though "..." is allowed in ${paste },
+                // we don't allow ${define X ".."} ${paste $X}
+                let _: O::NotInPaste = not_in_paste()?;
+                out.append_syn_litstr(&content, Some(def.body_span));
             }
             DefinitionBody::Normal(content) => {
                 let ok = (not_in_paste()?, not_in_concat()?);
@@ -818,61 +771,5 @@ impl RawAttrEntry {
     ) -> syn::Result<()> {
         out.append(attr);
         Ok(())
-    }
-}
-
-impl<O> ExpandInfallible<O> for RepeatedTemplate<O>
-where
-    Template<O>: ExpandInfallible<O>,
-    O: ExpansionOutput,
-{
-    fn expand<'c>(&self, ctx: GeneralContext<'c>, out: &mut O) {
-        let ctx = match ctx.full_ctx(self.span) {
-            Ok(y) => y,
-            Err(e) => {
-                out.record_error(e.into());
-                return;
-            }
-        };
-
-        // for_with_within expects a fallible closure, but we want to do
-        // infallible work in our infallible context, so we use `Void`
-        // as the error type and wrap each call in `Ok`.
-        #[allow(clippy::unit_arg)] // clippy wants us to worsify the style
-        match self.over {
-            RO::Variants => ctx.for_with_within(|ctx, _: &WithinVariant| {
-                Ok::<_, Void>(self.expand_inner(ctx, out))
-            }),
-            RO::Fields => ctx.for_with_within(|ctx, _: &WithinField| {
-                Ok::<_, Void>(self.expand_inner(ctx, out))
-            }),
-        }
-        .void_unwrap()
-    }
-}
-
-impl<O: ExpansionOutput> RepeatedTemplate<O> {
-    /// private, does the condition
-    fn expand_inner(&self, ctx: &Context, out: &mut O)
-    where
-        Template<O>: ExpandInfallible<O>,
-        O: ExpansionOutput,
-    {
-        let mut ctx = ctx.clone();
-        ctx.within_loop = WithinLoop::When;
-
-        for when in &self.whens {
-            match when.eval_bool(ctx.as_general()) {
-                Ok(true) => continue,
-                Ok(false) => return,
-                Err(e) => {
-                    out.record_error(e);
-                    return;
-                }
-            }
-        }
-
-        ctx.within_loop = WithinLoop::Body;
-        self.template.expand(ctx.as_general(), out)
     }
 }

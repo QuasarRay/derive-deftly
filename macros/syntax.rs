@@ -16,6 +16,8 @@ pub use self::TemplateElement as TE;
 pub struct Template<O: SubstParseContext> {
     /// `TD::Subst` is known not to contain `SD::when`
     pub elements: Vec<TemplateElement<O>>,
+
+    pub allow_recursive_parse: O::AllowTemplate,
 }
 
 #[derive(Debug)]
@@ -40,6 +42,8 @@ pub struct Argument<O: SubstParseContext = TokenAccumulator>(pub Template<O>);
 #[derive(Debug)]
 pub struct TemplateWithWhens<O: SubstParseContext> {
     pub elements: Vec<TemplateElement<O>>,
+
+    pub allow_recursive_parse: O::AllowTemplate,
 }
 
 #[derive(Debug)]
@@ -67,6 +71,7 @@ pub struct RepeatedTemplate<O: SubstParseContext> {
     pub template: Template<O>,
     #[allow(clippy::vec_box)]
     pub whens: Vec<Box<Subst<BooleanContext>>>,
+    pub exactly_1: Option<(Span, ExplicitError)>,
     pub over: RepeatOver,
 }
 
@@ -115,6 +120,8 @@ pub enum SubstDetails<O: SubstParseContext> {
     tdefkwd(O::NotInBool),
     vindex(O::NotInBool),
     findex(O::NotInBool),
+    v_is_first(O::BoolOnly, beta::Enabled),
+    f_is_first(O::BoolOnly, beta::Enabled),
 
     // attributes
     Xmeta(meta::SubstMeta<O>),
@@ -127,10 +134,13 @@ pub enum SubstDetails<O: SubstParseContext> {
     tdefgens(AllowTokens<O>, O::NotInBool),
     tgnames(AllowTokens<O>, O::NotInBool),
     twheres(AllowTokens<O>, O::NotInBool),
+    GensCollate(generics::Collate<O>),
 
     vpat(SubstVPat, AllowTokens<O>, O::NotInBool),
     vtype(SubstVType, AllowTokens<O>, O::NotInBool),
+    v_explicit_discriminant(AllowTokens<O>),
 
+    Impl(SubstImpl, AllowTokens<O>, O::NotInBool, beta::Enabled),
     tdefvariants(Template<TokenAccumulator>, AllowTokens<O>, O::NotInBool),
     fdefine(Option<Argument>, AllowTokens<O>, O::NotInBool),
     vdefbody(
@@ -143,22 +153,36 @@ pub enum SubstDetails<O: SubstParseContext> {
     // expansion manipulation
     paste(Template<paste::Items>, O::NotInBool),
     paste_spanned(
-        Argument,
-        Argument<paste::Items>,
+        paste::SubstSpanned,
         O::NotInBool,
+        // TODO
+        //
+        // ${paste_spanned $fname { ::std::default::Default::default }}()
+        // doesn't work because that path isn't type-like and there's no
+        // mechanism for turning literal template text into type-like content.
+        //
+        // Workaround in the case I found was
+        // `<$ftype as ::std::default::Default>::default()`
+        //
+        // I didn't fully test whether respanning the whole path would have
+        // helped but an experiment with a local `fn default<T: ...>()`
+        // suggested not.  So maybe this doesn't work for that use case.
+        //
+        // Nevertheless not being able to respan things that aren't types
+        // seems wrong.
+        //
+        // Consider replacing this with `${respan }` that can work in
+        // other contexts and therefore on other content, too.
         beta::Enabled,
     ),
-    ChangeCase(
-        Template<paste::Items>,
-        paste::ChangeCase,
-        paste::ChangeCaseOkIn<O>,
-    ),
-    concat(
-        Template<concat::Accumulator>,
+    ChangeCase(paste::SubstChangeCaseBody, paste::ChangeCaseOkIn<O>),
+    concat(Template<concat::Accumulator>, O::NotInBool, O::NotInPaste),
+    StringTemplate(
+        Template<string_template::Accumulator>,
         O::NotInBool,
         O::NotInPaste,
-        beta::Enabled,
     ),
+    DocTemplate(string_template::DocTemplate, O::NotInBool, AllowTokens<O>),
 
     // special
     when(Box<Condition>, O::NotInBool),
@@ -180,6 +204,15 @@ pub enum SubstDetails<O: SubstParseContext> {
     v_is_named(O::BoolOnly),
     is_empty(O::BoolOnly, Template<TokenAccumulator>),
     approx_equal(O::BoolOnly, [Argument; 2]),
+
+    // loop information
+    loop_index(O::NotInBool, beta::Enabled),
+    loop_initial(O::BoolOnly, beta::Enabled),
+    loop_final(O::BoolOnly, beta::Enabled),
+    for_loop_count(ForLoopCount, O::NotInBool, beta::Enabled),
+    // When stabilising this, consider whether to impose
+    // an ordering restriction wrt `${when }`.
+    loop_exactly_1(ExplicitError, O::NotInBool, beta::Enabled),
 
     // Explicit iteration
     For(RepeatedTemplate<O>, O::NotInBool),
@@ -213,6 +246,7 @@ pub enum DefinitionBody {
     Normal(Argument),
     Paste(Argument<paste::Items>),
     Concat(Argument<concat::Accumulator>),
+    LitStr(syn::LitStr),
 }
 
 pub type DefCondBody = Box<Condition>;
@@ -343,9 +377,13 @@ impl Parse for Definition<DefinitionBody> {
         /// Token to make sure we undo the pop in the match
         struct PushedBack;
 
-        // Is it precisely an invocation of ${paste } or $< > ?
+        // Is it precisely an invocation of $paste/$< > or $concat/$"..",
+        // or a string literal ?
         let body = match (|| {
-            let Template { elements } = &mut body.0;
+            let Template {
+                elements,
+                allow_recursive_parse: (),
+            } = &mut body.0;
             if elements.len() != 1 {
                 return Err(PushedBack);
             }
@@ -353,6 +391,9 @@ impl Parse for Definition<DefinitionBody> {
             // let ... else would be nice, but not available at MSRV 1.56
             let (kw_span, sd) = match first {
                 TE::Subst(Subst { kw_span, sd }) => (kw_span, sd),
+                TE::LitStr(litstr) => {
+                    return Ok(DefinitionBody::LitStr(litstr))
+                }
                 _ => {
                     elements.push(first);
                     return Err(PushedBack);
@@ -369,6 +410,10 @@ impl Parse for Definition<DefinitionBody> {
                         kw_span,
                         sd: new_sd,
                     })],
+                    // This is fine because this is the body which
+                    //  0. is always parsed/lexed as TokenStream
+                    //  1. we have already parsed above, anyway
+                    allow_recursive_parse: IO::AllowTemplate::new_unchecked(),
                 }))
             }
 
@@ -378,11 +423,20 @@ impl Parse for Definition<DefinitionBody> {
                     DefinitionBody::Paste,
                     SD::paste(items, not_in_bool),
                 ),
-                SD::concat(items, not_in_bool, not_in_paste, beta) => {
+                SD::concat(items, not_in_bool, not_in_paste) => {
                     mk_special_body(
                         kw_span,
                         DefinitionBody::Concat,
-                        SD::concat(items, not_in_bool, not_in_paste, beta),
+                        SD::concat(items, not_in_bool, not_in_paste),
+                    )
+                }
+                SD::StringTemplate(items, not_in_bool, not_in_paste) => {
+                    // `items` has a different type to `items` above.
+                    // hence the 2nd arm.
+                    mk_special_body(
+                        kw_span,
+                        DefinitionBody::Concat,
+                        SD::StringTemplate(items, not_in_bool, not_in_paste),
                     )
                 }
                 other => {
@@ -444,7 +498,7 @@ impl TopTemplate {
 
 impl<O: SubstParseContext> Parse for Template<O> {
     fn parse(input: ParseStream) -> syn::Result<Self> {
-        Template::parse_special(input, &mut O::SpecialParseContext::default())
+        Template::parse_special(input, &mut ())
     }
 }
 
@@ -463,6 +517,8 @@ impl<O: SubstParseContext> TemplateWithWhens<O> {
         mut special: &mut S,
     ) -> syn::Result<Self> {
         // eprintln!("@@@@@@@@@@ PARSE {}", &input);
+        let allow_recursive_parse =
+            O::AllowTemplate::new_for_syntax(input.span())?;
         let mut good = vec![];
         let mut errors = ErrorAccumulator::default();
         while !input.is_empty() {
@@ -475,12 +531,16 @@ impl<O: SubstParseContext> TemplateWithWhens<O> {
                 Some(Some(SpecialInstructions::EndOfTemplate)) => break,
             }
             errors.handle_in(|| {
-                let elem = input.parse()?;
+                let mut elem = input.parse()?;
+                special.after_element_hook(input, &mut elem)?;
                 good.push(elem);
                 Ok(special)
             });
         }
-        errors.finish_with(TemplateWithWhens { elements: good })
+        errors.finish_with(TemplateWithWhens {
+            elements: good,
+            allow_recursive_parse,
+        })
     }
 }
 
@@ -495,9 +555,17 @@ impl<O: SubstParseContext> Parse for Argument<O> {
             || la.peek(Token![$])
             || la.peek(syn::Lit)
         {
+            let span = input.span();
             let element = input.parse()?;
             TemplateWithWhens {
                 elements: vec![element],
+                // Consider this kind of thing
+                //   $" ${expansion arg=ident } "
+                //   $" ${expansion arg=$expansion } "
+                //   $" ${expansion arg=42 } "
+                //   $" ${expansion arg=42.32i } "  <- trouble
+                // Forbid them all.
+                allow_recursive_parse: O::AllowTemplate::new_for_syntax(span)?,
             }
             .try_into()
         } else {
@@ -791,7 +859,7 @@ impl<O: SubstParseContext> Subst<O> {
     ///
     /// You must have called [`deescape_orig_dollar`],
     /// and handled the `$$` case.
-    fn parse_after_dollar(
+    pub fn parse_after_dollar(
         la: Lookahead1,
         input: ParseStream,
         _deescaped: OrigDollarHandled,
@@ -820,15 +888,27 @@ impl<O: SubstParseContext> Subst<O> {
             let exp = syn::parse2(exp.to_token_stream())?;
             Ok(exp)
         } else if la.peek(Token![<]) {
-            let angle: Token![<] = input.parse()?;
-            let state = paste::AngleBrackets::default();
-            let mut special = Some(state);
-            let template = Template::parse_special(input, &mut special)?;
-            let state = special.unwrap();
-            state.finish(angle.span())?;
+            let (angle, template, _) =
+                AngleBrackets::parse_bracketed_template(
+                    input,
+                    "unmatched paste $< start - missing >",
+                )?;
             Ok(Subst {
                 kw_span: angle.span(),
                 sd: SD::paste(template, O::not_in_bool(&angle)?),
+            })
+        } else if la.peek(syn::LitStr) {
+            string_template::parse_as_subst(input.parse()?)
+        } else if la.peek(Token![#]) {
+            let doc_template: string_template::DocTemplate = input.parse()?;
+            let kw_span = doc_template.hash.span();
+            Ok(Subst {
+                kw_span,
+                sd: SD::DocTemplate(
+                    doc_template,
+                    O::not_in_bool(&kw_span)?,
+                    O::allow_tokens(&kw_span)?,
+                ),
             })
         } else {
             return Err(la.error());
@@ -908,7 +988,10 @@ impl<O: SubstParseContext> Parse for Subst<O> {
         keyword! { fpatname(not_in_bool()?) }
         keyword! { vindex(not_in_bool()?) }
         keyword! { findex(not_in_bool()?) }
+        keyword! { v_is_first(bool_only()?, beta()?) }
+        keyword! { f_is_first(bool_only()?, beta()?) }
         keyword! { tdefkwd(not_in_bool()?) }
+        keyword! { v_explicit_discriminant(allow_tokens()?) }
 
         keyword! { "tvis": Vis(SubstVis::T, allow_tokens()?) }
         keyword! { "fvis": Vis(SubstVis::F, allow_tokens()?) }
@@ -921,10 +1004,21 @@ impl<O: SubstParseContext> Parse for Subst<O> {
         keyword! { v_is_tuple(bool_only()?) }
         keyword! { v_is_named(bool_only()?) }
 
+        keyword! { loop_index(not_in_bool()?, beta()?) }
+        keyword! { loop_initial(bool_only()?, beta()?) }
+        keyword! { loop_final(bool_only()?, beta()?) }
+        keyword! { for_loop_count(input.parse()?, not_in_bool()?, beta()?) }
+
         keyword! { tgens(allow_tokens()?) }
         keyword! { tdefgens(allow_tokens()?, not_in_bool()?) }
         keyword! { tgnames(allow_tokens()?, not_in_bool()?) }
         keyword! { twheres(allow_tokens()?, not_in_bool()?) }
+
+        use generics::FilterMode as GFM;
+        let gens_collate = |fm| generics::Collate::parse(input, fm, kw.span());
+        keyword! { "gens_collate": GensCollate(gens_collate(GFM::Complete)?) }
+        keyword! { "gens_nodefs": GensCollate(gens_collate(GFM::NoDefs)?) }
+        keyword! { "gens_names": GensCollate(gens_collate(GFM::Names)?) }
 
         use meta::Scope as MS;
         keyword! { "tmeta": Xmeta(parse_meta(input, MS::T)?) }
@@ -944,6 +1038,12 @@ impl<O: SubstParseContext> Parse for Subst<O> {
             allow_tokens()?, not_in_bool()?,
         ) }
 
+        keyword! { "impl": Impl(
+            input.parse()?,
+            allow_tokens()?,
+            not_in_bool()?,
+            beta()?,
+        ) }
         keyword! { tdefvariants(
             parse_def_body(
                 input,
@@ -987,7 +1087,6 @@ impl<O: SubstParseContext> Parse for Subst<O> {
         keyword! { paste(Template::parse(input)?, not_in_bool()?) }
         keyword! { paste_spanned(
             input.parse()?,
-            input.parse()?,
             not_in_bool()?,
             beta()?,
         ) }
@@ -996,7 +1095,6 @@ impl<O: SubstParseContext> Parse for Subst<O> {
             Template::parse(input)?,
             not_in_bool()?,
             not_in_paste()?,
-            beta()?,
         ) }
 
         keyword! { when(input.parse()?, not_in_bool()?) }
@@ -1011,6 +1109,11 @@ impl<O: SubstParseContext> Parse for Subst<O> {
         keyword! { error(
             ExplicitError::parse(input, kw.span())?,
             not_in_bool()?,
+        ) }
+        keyword! { loop_exactly_1(
+            ExplicitError::parse(input, kw.span())?,
+            not_in_bool()?,
+            beta()?,
         ) }
         keyword! { require_beta(beta()?, not_in_bool()?) }
         keyword! { dbg(input.parse()?) }
@@ -1030,10 +1133,10 @@ impl<O: SubstParseContext> Parse for Subst<O> {
         keyword! { all(any_all_contents(input)?, bool_only()?) }
         keyword! { not(in_parens(input)?.parse()?, bool_only()?) }
 
-        if let Ok(case) = kw.to_string().parse() {
+        if let Some(case) = paste::ChangeCase::from_ident(&kw)? {
             let ok = paste::ChangeCaseOkIn::new_checked(case, kw.span())?;
-
-            return from_sd(SD::ChangeCase(Template::parse(input)?, case, ok));
+            let body = paste::SubstChangeCaseBody::parse(input, case)?;
+            return from_sd(SD::ChangeCase(body, ok));
         }
 
         if let Ok(user_defined) = kw.clone().try_into() {
@@ -1104,7 +1207,7 @@ impl<O: SubstParseContext> DbgDumpRequest<O> {
 #[derive(Default, Debug)]
 struct ExplicitErrorNamedArgs {
     message: Option<Argument<concat::Accumulator>>,
-    span: Option<Argument<TokenAccumulator>>,
+    span: Option<Argument>,
 }
 impl_parse_one_subkeyword! {
     ExplicitErrorNamedArgs:
@@ -1128,6 +1231,7 @@ impl ExplicitError {
             }
             let message = Argument(Template {
                 elements: vec![TE::LitStr(message)],
+                allow_recursive_parse: (),
             });
             Ok(ExplicitError {
                 message,
@@ -1277,18 +1381,29 @@ impl Parse for RawAttrEntry {
     }
 }
 
+enum WhenExtracted<TE, S, W, LE1> {
+    When(S, W),
+    Exactly1(S, LE1),
+    Other(TE),
+}
+
 /// Matches `$te` looking for `SD::when`
 ///
-/// If so, returns `Left(kw_span, Box<Condition>)`.
-/// Otherwise returns Right($e).
+/// If so, returns `WhenExtracted::WHen`.
+/// Otherwise returns `Other($e)`.
 ///
-/// `$te: TemplateElement` or `$te: &TemplateElement`
+/// `TE` is `$te: TemplateElement` or `$te: &TemplateElement`.
+/// `S` is `Span` or `&Span`.
+/// `W` is `Box<Condition>` or `&Box<Condition>`.
 macro_rules! te_extract_when { { $te:expr } => {
     match $te {
         TE::Subst(Subst { kw_span, sd: SD::when(bc, _) }) => {
-            Left((kw_span, bc))
+            WhenExtracted::When(kw_span, bc)
         }
-        other => Right(other),
+        TE::Subst(Subst { kw_span, sd: SD::loop_exactly_1(ee, ..) }) => {
+            WhenExtracted::Exactly1(kw_span, ee)
+        }
+        other => WhenExtracted::Other(other),
     }
 } }
 
@@ -1301,16 +1416,7 @@ impl<O: SubstParseContext> RepeatedTemplate<O> {
     }
 
     fn parse_for(input: ParseStream) -> syn::Result<RepeatedTemplate<O>> {
-        let over: Ident = input.parse()?;
-        let over = if over == "fields" {
-            RepeatOver::Fields
-        } else if over == "variants" {
-            RepeatOver::Variants
-        } else {
-            return Err(
-                over.error("$for must be followed by 'fields' or 'variants'")
-            );
-        };
+        let over = input.parse()?;
         let template;
         let brace = braced!(template in input);
         RepeatedTemplate::parse(&template, brace.span, Some(over))
@@ -1323,22 +1429,32 @@ impl<O: SubstParseContext> RepeatedTemplate<O> {
     ) -> Result<RepeatedTemplate<O>, syn::Error> {
         use TemplateWithWhens as TWW;
 
-        let TWW { elements } = TWW::parse_special::<O::SpecialParseContext>(
-            input,
-            &mut Default::default(),
-        )?;
+        let TWW {
+            elements,
+            allow_recursive_parse,
+        } = TWW::parse_special::<()>(input, &mut ())?;
 
         // split `when` off
         let mut elements = VecDeque::from(elements);
         let mut whens = vec![];
+        let mut exactly_1 = None;
 
         while let Some(()) = {
             match elements.pop_front().map(|e| te_extract_when!(e)) {
-                Some(Left((_kw_span, bc))) => {
+                Some(WhenExtracted::When(_kw_span, bc)) => {
                     whens.push(bc);
                     Some(())
                 }
-                Some(Right(other)) => {
+                Some(WhenExtracted::Exactly1(kw_span, ee)) => {
+                    if exactly_1.is_some() {
+                        return Err(kw_span.error(
+                            "${loop_exactly_1 } may appear only once",
+                        ));
+                    }
+                    exactly_1 = Some((kw_span, ee));
+                    Some(())
+                }
+                Some(WhenExtracted::Other(other)) => {
                     elements.push_front(other);
                     None
                 }
@@ -1347,14 +1463,22 @@ impl<O: SubstParseContext> RepeatedTemplate<O> {
         } {}
 
         let elements = Vec::from(elements);
-        let template = TemplateWithWhens { elements };
+        let template = TemplateWithWhens {
+            elements,
+            allow_recursive_parse,
+        };
         let template = Template::try_from(template)?;
 
         let over = match over {
             Some(over) => Ok(over),
             None => {
                 let mut visitor = RepeatAnalysisVisitor::default();
+                // TODO analyse whens too, but that's a breaking change
+                // rust-derive-deftly#127
                 template.analyse_repeat(&mut visitor)?;
+                // We deliberately don't scan $loop_exactly_1 for
+                // repetition keywords.  That would be confusing and wrong,
+                // because it's "expanded" in the parent context!
                 visitor.finish(span)
             }
         };
@@ -1365,6 +1489,7 @@ impl<O: SubstParseContext> RepeatedTemplate<O> {
                 over,
                 template,
                 whens,
+                exactly_1,
             }),
             Err(errs) => Err(errs),
         }
@@ -1378,15 +1503,25 @@ where
     type Error = syn::Error;
 
     fn try_from(unchecked: TemplateWithWhens<O>) -> syn::Result<Template<O>> {
-        let TemplateWithWhens { elements } = unchecked;
+        let TemplateWithWhens {
+            elements,
+            allow_recursive_parse,
+        } = unchecked;
         for e in &elements {
-            if let Left((kw_span, _)) = te_extract_when!(e) {
-                return Err(kw_span.error(
+            match te_extract_when!(e) {
+                WhenExtracted::When(kw_span, _) => return Err(kw_span.error(
  "${when } must be at the top-level of a repetition, before other content"
-                ));
+                )),
+                WhenExtracted::Exactly1(span, _) => return Err(span.error(
+ "${loop_exactly_1 } must be at the top-level of a repetition"
+                )),
+                WhenExtracted::Other(..) => {}
             }
         }
-        Ok(Template { elements })
+        Ok(Template {
+            elements,
+            allow_recursive_parse,
+        })
     }
 }
 

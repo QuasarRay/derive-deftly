@@ -228,7 +228,8 @@ pub fn define_template(
         )
         .map_err(|e| {
             // Make sure the error is emitted
-            e.into_compile_error().to_tokens(&mut output);
+            e.error_into_compile_error_unrecorded()
+                .to_tokens(&mut output);
             // But from now on, let's just use an empty template
             template = TokenStream::new();
             // parsed_template becomes Err(())
@@ -264,6 +265,10 @@ To use it, write: `#[derive(Deftly)] #[derive_deftly({})]`."#,
         }
     }
 
+    let use_stmt = options.emit_use_stmt.as_ref().map(|EmitUseStmt(vis)| {
+        quote! { #vis use #templ_mac_name; }
+    });
+
     // the macro must recent a dollar as its first argument because
     // it is hard to find a dollar otherwise!
     output.extend(quote! {
@@ -294,6 +299,7 @@ To use it, write: `#[derive(Deftly)] #[derive_deftly({})]`."#,
                 )}
             };
         }
+        #use_stmt
     });
 
     dprint_block!(&output, "{} {}", dprint_prefix, templ_mac_name);

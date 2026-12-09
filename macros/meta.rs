@@ -105,21 +105,47 @@ struct BorrowedDesig<'p> {
 #[derive(Debug)]
 pub struct SubstMeta<O: SubstParseContext> {
     pub desig: Desig,
-    pub as_: Option<SubstAs<O>>,
+    pub as_: SubstAsInfo<O>,
     pub default: Option<(Argument<O>, O::NotInBool, beta::Enabled)>,
     pub quoted: Option<(QuotedMode, O::NotInBool)>,
+}
+
+/// Default (or defaulted) `as`, or nothing in boolean context
+///
+/// Return value from [`SubstParseContext::default_subst_meta_as`].
+/// Only one of the arms is inhabited in any one context.
+///
+/// In expansion contexts, use `.for_expand()` to get the `SubstAsResolved`.
+#[derive(Debug)]
+pub enum SubstAsInfo<O: SubstParseContext> {
+    Expand(meta::SubstAsResolved<O>), // uninhabited in boolean context
+    Bool(O::BoolOnly),
+}
+
+/// `as` in a meta expansion (or the default value)
+#[derive(Debug)]
+pub struct SubstAsResolved<O: SubstParseContext> {
+    pub kw_span: Span,
+    pub as_: SubstAs<O>,
+    pub nb: O::NotInBool,
+
+    /// This is checked at parse time vs the rest of the struct.
+    /// Technically we don't need to store it, but this makes that clearer.
+    pub multiplicity: MultiplicityCollector<Void>,
 }
 
 #[derive(Debug, Clone, AsRefStr, Display)]
 #[allow(non_camel_case_types)] // clearer to use the exact ident
 pub enum SubstAs<O: SubstParseContext> {
-    expr(O::NotInBool, AllowTokens<O>, SubstAsSupported<ValueExpr>),
-    ident(O::NotInBool),
-    items(O::NotInBool, AllowTokens<O>, SubstAsSupported<ValueItems>),
-    path(O::NotInBool),
-    str(O::NotInBool),
-    token_stream(O::NotInBool, AllowTokens<O>),
-    ty(O::NotInBool),
+    expr(AllowTokens<O>, SubstAsSupported<ValueExpr>),
+    ident,
+    items(AllowTokens<O>, SubstAsSupported<ValueItems>),
+    path,
+    str,
+    token_stream(AllowTokens<O>),
+    ty,
+    vis(AllowTokens<O>, beta::Enabled),
+    attrs(AllowTokens<O>, beta::Enabled),
 }
 
 //---------- meta attrs in a driver ----------
@@ -227,6 +253,112 @@ pub enum FoundNearbyNodeKind {
 
 pub use FoundNearbyNodeKind as FNNK;
 pub use FoundNodeKind as FNK;
+
+//---------- multiplicity ----------
+
+/// `as`-specific accumulator for found attribute values of type `T`
+///
+/// Used as `MultiplicityCollector<FoundNode<'_>>` in [`SubstMeta::expand`].
+///
+/// The variant selected is determined solely by the `as`
+/// (or `Singleton` if not present).
+///
+/// Also present in `SubstAsResolved`, as `MultiplicityCollector<Void>`,
+/// mostly to prompt us to do the errors cross-checks
+/// of the various elements of the [`SubstMeta`].
+/// Specifically, that we don't use `default` with any `as` that
+/// has `MultiplicityCollector::Several`.
+///
+/// Always absent in boolean context, because it lives in `SubstAsResolved`.
+#[derive(Debug)]
+pub enum MultiplicityCollector<T> {
+    /// Value can only be specified once.  Defaults are supported.
+    Singleton(Option<T>),
+
+    /// Zero or more are allowed.  Defaults are not supported.
+    ///
+    /// When expanding, the expansions for each value
+    /// can just be concatenated in the output.
+    Several(Vec<T>),
+}
+
+impl<T> Default for MultiplicityCollector<T> {
+    fn default() -> Self {
+        MultiplicityCollector::Singleton(Default::default())
+    }
+}
+
+impl<T> MultiplicityCollector<T> {
+    pub fn as_singleton_for_default(
+        &self,
+    ) -> Result<&Option<T>, impl Display + Debug> {
+        use MultiplicityCollector as MC;
+        match self {
+            MC::Singleton(s) => Ok(s),
+            _ => Err("`default` is not allowed with this `as`"),
+        }
+    }
+}
+
+impl MultiplicityCollector<Void> {
+    fn start_collecting<'n>(&self) -> MultiplicityCollector<FoundNode<'n>> {
+        use MultiplicityCollector as MC;
+        macro_rules! variants { { $( $v:ident ),* } => {
+            match self { $(
+                MC::$v(_) => MC::$v(Default::default()),
+            )* }
+        } }
+        variants! { Singleton, Several }
+    }
+}
+
+impl<'f> MultiplicityCollector<FoundNode<'f>> {
+    pub fn found(
+        &mut self,
+        self_loc: ErrorLoc<'_>,
+        this: FoundNode<'f>,
+    ) -> syn::Result<()> {
+        use MultiplicityCollector as MC;
+        match self {
+            MC::Singleton(found) => {
+                if let Some(first) = found {
+                    return Err([(first.path_span, "first occurrence"),
+                     (this.path_span, "second occurrence"),
+                     self_loc].error(
+ "tried to expand just attribute value, but it was specified multiple times"
+                    ));
+                }
+                *found = Some(this);
+                Ok(())
+            }
+            MC::Several(found) => {
+                found.push(this);
+                Ok(())
+            }
+        }
+    }
+
+    pub fn iter_for_expand_or_else(
+        self,
+        on_none: impl FnOnce() -> syn::Error,
+    ) -> syn::Result<impl Iterator<Item = FoundNode<'f>>> {
+        use MultiplicityCollector as MC;
+        Ok(match self {
+            MC::Singleton(None) => return Err(on_none()),
+            MC::Singleton(Some(n)) => Left(iter::once(n)),
+            MC::Several(l) => Right(l.into_iter()),
+        })
+    }
+}
+
+impl<O: ExpansionOutput> SubstAsInfo<O> {
+    pub fn for_expand(&self) -> &SubstAsResolved<O> {
+        match self {
+            SubstAsInfo::Expand(e) => e,
+            SubstAsInfo::Bool(v) => void::unreachable(*v),
+        }
+    }
+}
 
 //---------- meta attr enumeration and checking ----------
 
@@ -349,10 +481,21 @@ impl Label {
     }
 }
 
-impl<O: SubstParseContext> SubstAs<O> {
+impl<O: SubstParseContext> SubstAsResolved<O> {
     fn parse(input: ParseStream, nb: O::NotInBool) -> syn::Result<Self> {
         let kw: IdentAny = input.parse()?;
-        let from_sma = |sma: SubstAs<_>| Ok(sma);
+        let kw_span = kw.span();
+        let beta = || beta::Enabled::new_for_syntax(kw_span);
+        let from_sma = |as_: SubstAs<_>| {
+            let multiplicity = as_.multiplicity();
+            Ok(SubstAsResolved {
+                //
+                as_,
+                nb,
+                kw_span,
+                multiplicity,
+            })
+        };
 
         // See keyword_general! in utils.rs
         macro_rules! keyword { { $($args:tt)* } => {
@@ -367,15 +510,28 @@ impl<O: SubstParseContext> SubstAs<O> {
             SubstAsSupportStatus::new(&kw)
         }
 
-        keyword! { expr(nb, allow_tokens()?, supported(&kw)?) }
-        keyword! { ident(nb) }
-        keyword! { items(nb, allow_tokens()?, supported(&kw)?) }
-        keyword! { path(nb) }
-        keyword! { str(nb) }
-        keyword! { token_stream(nb, allow_tokens()?) }
-        keyword! { ty(nb) }
+        keyword! { expr(allow_tokens()?, supported(&kw)?) }
+        keyword! { ident }
+        keyword! { items(allow_tokens()?, supported(&kw)?) }
+        keyword! { path }
+        keyword! { str }
+        keyword! { token_stream(allow_tokens()?) }
+        keyword! { ty }
+        keyword! { vis(allow_tokens()?, beta()?) }
+        keyword! { attrs(allow_tokens()?, beta()?) }
 
         Err(kw.error("unknown derive-deftly 'as' syntax type keyword"))
+    }
+}
+
+impl<O: SubstParseContext> SubstAs<O> {
+    fn multiplicity(&self) -> MultiplicityCollector<Void> {
+        use MultiplicityCollector as MC;
+        use SubstAs as SA;
+        match self {
+            SA::attrs(..) => MC::Several(vec![]),
+            _ => MC::Singleton(None),
+        }
     }
 }
 
@@ -405,7 +561,7 @@ impl<O: SubstParseContext> SubstMeta<O> {
             Ok(())
         }
 
-        let mut as_ = None::<(Span, SubstAs<O>)>;
+        let mut as_ = None::<(Span, SubstAsResolved<O>)>;
         let mut default = None;
         let mut quoted = None::<(Span, (QuotedMode, O::NotInBool))>;
 
@@ -415,7 +571,9 @@ impl<O: SubstParseContext> SubstMeta<O> {
             let nb = O::not_in_bool(&kw_span).expect("checked already");
             let ue = || beta::Enabled::new_for_syntax(kw_span);
             if keyword == "as" {
-                store(kw_span, &mut as_, || SubstAs::parse(input, nb))?;
+                store(kw_span, &mut as_, || {
+                    SubstAsResolved::parse(input, nb)
+                })?;
             } else if keyword == "default" {
                 store(kw_span, &mut default, || {
                     Ok((input.parse()?, nb, ue()?))
@@ -431,15 +589,32 @@ impl<O: SubstParseContext> SubstMeta<O> {
             let _: Token![,] = input.parse()?;
         }
 
+        if let Some((_, as_)) = &as_ {
+            if let Some((def_span, _)) = default {
+                let _: &Option<Void> = as_
+                    .multiplicity
+                    .as_singleton_for_default()
+                    .map_err(|m| {
+                        [(as_.kw_span, "`as` value"), (def_span, "`default`")]
+                            .error(m)
+                    })?;
+            }
+        }
+
+        let as_ = match as_ {
+            Some((_span, as_)) => SubstAsInfo::Expand(as_),
+            None => O::default_subst_meta_as(kw_span)?,
+        };
+
         macro_rules! ret { { $( $f:ident )* } => {
             SubstMeta {
+                as_,
                 desig: Desig { label, scope },
                 $( $f: $f.map(|(_span, v)| v), )*
             }
         } }
 
         Ok(ret! {
-            as_
             default
             quoted
         })
@@ -500,14 +675,25 @@ impl Parse for PreprocessedValue {
             let value = value.parse()?;
             PV::Braced { brace_token, value }
         } else {
+            if input.is_empty() {
+                QuotedMode::change_here_when_default_changes(
+                    // remove the `= ""` from the suggestion
+                );
+                return Err(input.error(
+ r#"un-bracked, un-quoted meta values may not be empty; write `= ""` or `= {}` instead"#,
+                ));
+            }
             let mut value = TokenStream::new();
             while !(input.is_empty() || input.peek(Token![,])) {
                 let tt: TT = input.parse()?;
                 const FORBID: &[char] = &['<', '>', '='];
                 if let TT::Punct(p) = &tt {
                     if FORBID.contains(&p.as_char()) {
+                        QuotedMode::change_here_when_default_changes(
+                            // remove the `= "..."` from the suggestion
+                        );
                         return Err(tt.error(
- "un-braced, un-quoted meta values may not contain any of `<` `>` `=`"
+ r#"un-braced, un-quoted meta values may not contain any of `<` `>` `=`; write `= "..." or `= { ... }` instead"#
                         ));
                     }
                 }
@@ -555,6 +741,39 @@ impl Parse for Label {
         recurse(&mut lpaths, outer)?;
 
         Ok(Label { lpaths })
+    }
+}
+
+//---------- extension methods on syn::Attribute ----------
+
+/// Helper trait to deal with syn's idea of attribute contents
+///
+/// We expect all our attributes to be parenthesised.
+pub trait AttributeExt12 {
+    /// Parse the content within an `#[attribute(content)]`
+    ///
+    /// Parses the `content` as `T`.
+    fn parse_in_parens<T: Parse>(&self) -> syn::Result<T> {
+        self.call_in_parens(Parse::parse)
+    }
+
+    /// Like `parse_in_parens`, but takes a parser callback.
+    fn call_in_parens<T, F>(&self, f: F) -> syn::Result<T>
+    where
+        F: FnOnce(ParseStream<'_>) -> syn::Result<T>;
+}
+
+impl AttributeExt12 for syn::Attribute {
+    fn call_in_parens<T, F>(&self, f: F) -> syn::Result<T>
+    where
+        F: FnOnce(ParseStream<'_>) -> syn::Result<T>,
+    {
+        let list = self.meta.require_list()?;
+        let _paren: syn::token::Paren = match list.delimiter {
+            syn::MacroDelimiter::Paren(p) => p,
+            _ => return Err(list.error("expected parenthesised attributes")),
+        };
+        f.parse2(list.tokens.clone())
     }
 }
 
@@ -963,6 +1182,8 @@ pub struct QuotedMode {
 pub enum QuotedModeMode {
     /// Future default
     Strip,
+    // TODO should we call this `strict`?  But that is very like `strip`!
+    Rigorous,
     Retain,
 }
 
@@ -972,6 +1193,44 @@ impl Parse for QuotedMode {
         let beta = beta::Enabled::new_for_syntax(mode.span)?;
         let mode = mode.value;
         Ok(QuotedMode { mode, beta })
+    }
+}
+
+impl QuotedMode {
+    /// Called everywhere we need to make a change
+    /// when the default `quoted` changes
+    ///
+    /// We have tried to make this fail to compile when that happens.
+    /// Resolve by deleting this function and following the instructions
+    /// at call cites.
+    ///
+    /// # Example
+    ///
+    /// ```ignore
+    /// QuotedMode::change_here_when_default_changes(
+    ///     // remove the spurious wombat
+    /// );
+    /// ```
+    pub fn change_here_when_default_changes() {
+        matches!(
+            None, //
+            Some(QuotedMode { beta: _, .. }),
+        );
+        matches!(
+            None,
+            Some(SubstMeta::<TokenAccumulator> { quoted: None, .. })
+        );
+        matches!(
+            None,
+            Some(DdOptions {
+                meta_quoted: None,
+                ..
+            })
+        );
+        matches!(
+            None.map(|eo| DdOptions::meta_quoted_default(eo)),
+            Some(Ok(Some::<QuotedMode>(_))),
+        );
     }
 }
 
@@ -995,25 +1254,17 @@ where
             default,
             quoted,
         } = self;
-        let mut found = None::<FoundNode>;
         let mut hint = None::<FoundNearbyNode>;
         let span_whole = self.span_whole(kw_span);
-        let self_loc = || (span_whole, "expansion");
-        let error_loc = || [ctx.error_loc(), self_loc()];
+        let self_loc = (span_whole, "expansion");
+        let error_loc = [ctx.error_loc(), self_loc];
+        let as_ = as_.for_expand();
+
+        let mut found = as_.multiplicity.start_collecting();
 
         desig.label.search(
             pmetas,
-            &mut |av: FoundNode| {
-                if let Some(first) = &found {
-                    return Err([(first.path_span, "first occurrence"),
-                            (av.path_span, "second occurrence"),
-                            self_loc()].error(
- "tried to expand just attribute value, but it was specified multiple times"
-                    ));
-                }
-                found = Some(av);
-                Ok(())
-            },
+            &mut |av: FoundNode| found.found(self_loc, av),
             &mut |nearby| {
                 hint.get_or_insert(nearby);
                 Ok(())
@@ -1021,7 +1272,10 @@ where
         )?;
 
         if let Some((def, ..)) = default {
-            if match found {
+            if match found
+                .as_singleton_for_default()
+                .expect("erroneous multiplicity not detected at parse")
+            {
                 None => true,
                 Some(FoundNode {
                     kind: FNK::Unit,
@@ -1035,11 +1289,11 @@ where
                 }
                 _ => false,
             } {
-                return Ok(def.expand(ctx.as_general(), out));
+                return expand_default_value(kw_span, def, as_, ctx, out);
             }
         }
 
-        let found = found.ok_or_else(|| {
+        let found = found.iter_for_expand_or_else(|| {
             if let Some(hint) = hint {
                 let hint_msg = match hint.kind {
                     FNNK::Unit =>
@@ -1050,12 +1304,12 @@ where
  "expected a leaf node, found a list with sub-attributes",
                 };
                 let mut err = hint.path_span.error(hint_msg);
-                err.combine(error_loc().error(
+                err.combine(error_loc.error(
  "attribute value expanded, but no suitable value in data structure definition"
                 ));
                 err
             } else {
-                error_loc().error(
+                error_loc.error(
  "attribute value expanded, but no value in data structure definition"
                 )
             }
@@ -1063,10 +1317,108 @@ where
 
         let quoted = quoted.map(|(q, _nb)| q).or(ctx.meta_quoted);
 
-        found.ptree.update_used(Usage::VALUE);
-        found.expand(span_whole, as_, quoted, out)?;
+        for found in found {
+            found.ptree.update_used(Usage::VALUE);
+            found.expand(span_whole, &as_.as_, quoted, out)?;
+        }
 
         Ok(())
+    }
+}
+
+fn expand_default_value<O>(
+    kw_span: Span,
+    def: &Argument<O>,
+    as_: &SubstAsResolved<O>,
+    ctx: &Context,
+    out: &mut O,
+) -> syn::Result<()>
+where
+    O: ExpansionOutput,
+    TemplateElement<O>: Expand<O>,
+{
+    // Why don't we parse the `default` value the same way we parse
+    // a value in a attribute?  Well, that turns out to be troublesome:
+    //
+    // We get into complications with `{ }`.  Presumably we should allow
+    // them, but `as str` forbids them in values (even with
+    // `meta_quoted strip`).  So there is quite a bit of special-casing.
+    //
+    // Parsing as the `as` prevents
+    //   `${tmeta(something) as str, default { expression() }}`
+    // which is a reasonable-seeming idiom that we already have in
+    // arti.git.  Similar considerations might apply to `as ident`.
+    //
+    // It would also mean that `$Xmeta as ty` was a way to get a template-
+    // specified complex type into token pasting, which by the rule of
+    // not glomming functionality means we ought to have a primitive
+    // to do the same.
+    //
+    // In general, having the content of `default ...` be template input
+    // like the surrounding template seems to make more sense sense
+    // than having it be TokenStream and reparsing it.
+    //
+    // Finally, in an experimental branch, reparsing involves unpleasant
+    // contortions, especially if we want to syntax-check the value
+    // at template read time.
+
+    use SubstAs as SA;
+
+    // We would have liked `if let` in the ty/path match pattern
+    let allow_tokens_for_ty_path = O::is_tokens_vary_behaviour();
+
+    let def_as_tokens = |at: &AllowTokens<O>| -> syn::Result<TokenStream> {
+        let mut content = TokenAccumulator::new();
+        def.expand(
+            ctx.as_general(),
+            O::from_token_accumulator(at, &mut content),
+        );
+        content.tokens()
+    };
+
+    // Sort-of replicates some of the logic in FoundNode::expand
+    match &as_.as_ {
+        SA::expr(at, _) => {
+            let expr = def_as_tokens(at)?;
+            // We don't call `meta_expr_surround_1`.  The `{ }` magic
+            // is quite magical and would violate the invariant on
+            // positional arguments that the `{ }` don't have semantic import.
+            //
+            // Also, wrapping in `{ }` might prevents the user from doing
+            // some stunts where the expansion isn't suitable inside `{ }`.
+            meta_expr_surround_2(expr, at, out)
+        }
+
+        SA::ty | SA::path if allow_tokens_for_ty_path.is_some() =>
+        {
+            // Replicate the behaviour of append_syn_type, only with ts
+            let at = &allow_tokens_for_ty_path.expect("was some");
+            let ty = def_as_tokens(at)?;
+            let mut add_grouping = Grouping::Invisible;
+            let ty = ty.strip_groups(&mut add_grouping);
+            let ty = add_grouping.surround(kw_span, ty);
+            out.append_tokens(at, ty)
+        }
+
+        SA::attrs(..) => panic!("as attrs, default not rejected?"),
+
+        // Don't ever need group wrapping for precedence:
+        SA::items(..)
+        | SA::str
+        | SA::vis(..)
+        // tokens context was handled before, so we're in
+        // concat or paste, and want to just expand it
+        | SA::ty
+        | SA::path
+        // May want to be able to expand to nothing - ie, no
+        // path components?  And, see above.
+        // Definitely wants to be able to expand to nothing,
+        // so we mustn't reparse and anyway we don't want to group.
+        | SA::ident
+        // User's responsibility to deal with precedence.
+        | SA::token_stream(..) => {
+            Ok(def.expand(ctx.as_general(), out))
+        }
     }
 }
 
@@ -1128,22 +1480,37 @@ where
 
     let quoted = match (quoted, val) {
         (None, PV::Braced { .. }) | (None, PV::Bare { .. }) => {
+            QuotedMode::change_here_when_default_changes(
+                // get rid of this this whole arm - and the Option?
+                // and get rid of `change_here_when_default_changes` too
+            );
             return err(format_args!(
                 "expected string literal, for conversion to {}",
                 into_what,
-            ))
+            ));
         }
         (None, PV::Quoted { .. }) => QMM::Strip, // future default
         (Some(q), _) => q,
     };
 
     let t = match val {
-        PV::Braced { value, .. } => value.clone(),
+        PV::Braced { value, brace_token } => match as_value_handling {
+            AVH::Normal | AVH::NoBare => value.clone(),
+            // If the value was braced, reconstruct the Group, so that
+            //     #[deftly(e = { stmt; value })]
+            // works as expected.  `( )` are added later by FoundNode::expand.
+            AVH::Expr => meta_expr_surround_1(brace_token, value.clone()),
+        },
         PV::Quoted { value } => match as_value_handling {
             AVH::Normal | AVH::NoBare => metavalue_lit_reparse(value)?,
             AVH::Expr => match quoted {
                 QMM::Strip => metavalue_lit_reparse(value)?,
                 QMM::Retain => value.to_token_stream(),
+                QMM::Rigorous => {
+                    return err(format_args!(
+                        r#"string literal attribute value is ambiguous; use `( )` or `{{ }}`"#
+                    ))
+                }
             },
         },
         PV::Bare { value } => match as_value_handling {
@@ -1156,8 +1523,13 @@ where
             }
         },
     };
-
-    let thing: T = syn::parse2(t)?;
+    let thing: T = syn::parse2(t.clone()).map_err(|mut e| {
+        e.combine(tspan.error(format_args!(
+            "failed to parse attribute value `{}` as {} (here in template)",
+            t, into_what,
+        )));
+        e
+    })?;
     Ok(thing)
 }
 
@@ -1185,11 +1557,51 @@ fn metavalue_lit_reparse(s: &syn::LitStr) -> syn::Result<TokenStream> {
     Ok(t)
 }
 
+/// Wraps an `expr` in `{ }` (unconditionally)
+///
+/// Used by both `metavalue_as`, but only
+/// only if it has the `{ }` which ought to trigger it.
+///
+/// Can't be combined with `meta_expr_surround_2` because `metavalue_as`
+/// wants to take the output from `meta_expr_surround_1` and parse it as a
+/// `syn::Expr`, whereas `expand_default_value`. just passes the ts through,
+/// and because `expand_default_value` doesn't want to call it at all.
+fn meta_expr_surround_1(
+    brace: &token::Brace,
+    value: TokenStream,
+) -> TokenStream {
+    let span = brace.span.span();
+    let mut group = proc_macro2::Group::new(Delimiter::Brace, value);
+    group.set_span(span);
+    group.to_token_stream()
+}
+
+/// Wraps an `expr` in `( )` (unconditionally)
+fn meta_expr_surround_2<O: ExpansionOutput>(
+    expr: impl ToTokens,
+    at: &AllowTokens<O>,
+    out: &mut O,
+) -> syn::Result<()> {
+    // Now surround with `( )` for precedence reasons.
+    // (And, if we surrounded with `{ }` above, to turn the
+    // block into an expression that's useable everywhere, for eg
+    //     #[deftly(fn = { |_| .. })]
+    // and then
+    //     ${fmeta(fn as expr)}(arg)
+    // which we need to expand to
+    //     ({ |_| .. })(arg)
+    // not
+    //     { |_| .. }(arg)   // <- doesn't compile
+    let content = Grouping::Parens.surround(expr.span(), expr);
+    out.append_tokens(at, content)?;
+    Ok(())
+}
+
 impl<'l> FoundNode<'l> {
     fn expand<O>(
         &self,
         tspan: Span,
-        as_: &Option<SubstAs<O>>,
+        as_: &SubstAs<O>,
         quoted: Option<QuotedMode>,
         out: &mut O,
     ) -> syn::Result<()>
@@ -1208,14 +1620,6 @@ impl<'l> FoundNode<'l> {
         use AsValueHandling as AVH;
         use SubstAs as SA;
 
-        let default_buf;
-        let as_ = match as_ {
-            Some(as_) => as_,
-            None => {
-                default_buf = O::default_subst_meta_as(tspan)?;
-                &default_buf
-            }
-        };
         let quoted = quoted.map(|q| q.mode);
 
         let input = MetaValueAsInput {
@@ -1225,55 +1629,55 @@ impl<'l> FoundNode<'l> {
             into_what: as_,
         };
 
+        // See also the match as_ in expand_default_value
         match as_ {
             SA::expr(.., at, supported) => {
+                // Any surrounding `{ }` are re-added by metavalue_as
                 let expr = metavalue_as(AVH::Expr, input)?;
                 supported.infer_type(&expr);
-                let content = match val {
-                    PV::Braced { brace_token, .. } => {
-                        let span = brace_token.span.span();
-                        let mut group = proc_macro2::Group::new(
-                            Delimiter::Brace,
-                            expr.to_token_stream(),
-                        );
-                        group.set_span(span);
-                        group.to_token_stream()
-                    }
-                    _ => {
-                        let span = expr.span();
-                        Grouping::Parens.surround(span, expr)
-                    }
-                };
-                out.append_tokens(at, content)?;
+                meta_expr_surround_2(&expr, at, out)?;
             }
-            SA::ident(..) => {
+            SA::ident => {
                 let ident: IdentAny = metavalue_as(AVH::Normal, input)?;
                 out.append_identfrag_toks(&*ident)?;
             }
-            SA::items(_, np, supported) => {
+            SA::items(at, supported) => {
                 let items = metavalue_as(AVH::NoBare, input)?;
                 supported.infer_type(&items);
-                out.append_tokens(np, items)?;
+                out.append_tokens(at, items)?;
             }
-            SA::path(..) => out.append_syn_type(
+            SA::path => out.append_syn_type(
                 tspan,
                 syn::Type::Path(metavalue_as(AVH::Normal, input)?),
                 Grouping::Invisible,
             ),
-            SA::str(..) => {
+            SA::str => {
                 let s = metavalue_litstr(
                     val,
                     tspan,
                     format_args!("expected string literal, for meta value",),
                 )?;
-                out.append_syn_litstr(s);
+                out.append_syn_litstr(s, None);
             }
-            SA::ty(..) => out.append_syn_type(
-                tspan,
-                metavalue_as(AVH::Normal, input)?,
-                Grouping::Invisible,
-            ),
-            SA::token_stream(_, np) => {
+            SA::ty => {
+                // append_syn_type adds parens if appropriate; for `default`,
+                // it's reimplemented ad-hoc using StripParenGroups
+                // in expand_default_value.
+                out.append_syn_type(
+                    tspan,
+                    metavalue_as(AVH::Normal, input)?,
+                    Grouping::Invisible,
+                )
+            }
+            SA::vis(at, ..) => {
+                let vis: syn::Visibility = metavalue_as(AVH::Normal, input)?;
+                out.append_tokens(at, vis)?;
+            }
+            SA::attrs(at, _) => {
+                let attrs: UserAttrs = metavalue_as(AVH::Normal, input)?;
+                out.append_tokens(at, attrs)?;
+            }
+            SA::token_stream(at) => {
                 let tokens: TokenStream = metavalue_as(
                     AVH::NoBare,
                     MetaValueAsInput {
@@ -1281,10 +1685,77 @@ impl<'l> FoundNode<'l> {
                         ..input
                     },
                 )?;
-                out.append_tokens(np, tokens)?;
+                out.append_tokens(at, tokens)?;
             }
         }
         Ok(())
+    }
+}
+
+//---------- UserAttrs - values for `as attrs` ----------
+
+struct UserAttrs {
+    attrs: Vec<UserAttr>,
+}
+
+struct UserAttr {
+    hash: Token![#],
+    content: proc_macro2::Group,
+}
+
+impl Parse for UserAttrs {
+    fn parse(input: ParseStream) -> syn::Result<Self> {
+        let la = input.lookahead1();
+        let mut attrs = vec![];
+        if la.peek(Ident::peek_any) {
+            while !input.is_empty() {
+                let mut content = TokenStream::new();
+                let kw: IdentAny = input.parse()?;
+                let span = kw.span();
+                content.extend([TT::Ident(kw.0)]);
+                loop {
+                    if input.peek(Token![,]) {
+                        let _: Token![,] = input.parse()?;
+                        break;
+                    }
+                    if input.is_empty() {
+                        break;
+                    }
+                    let tt: TokenTree = input.parse()?;
+                    content.extend([tt]);
+                }
+                let mut content =
+                    proc_macro2::Group::new(Delimiter::Bracket, content);
+                content.set_span(span);
+                let hash = Token![#](span);
+                attrs.push(UserAttr { hash, content });
+                // We have eaten the comma, or found EOF
+            }
+        } else if la.peek(Token![#]) {
+            while !input.is_empty() {
+                let hash = input.parse()?;
+                let content: proc_macro2::Group = input.parse()?;
+                if content.delimiter() != Delimiter::Bracket {
+                    return Err(content
+                        .span_open()
+                        .error("expected #[ ], not some other delimiter"));
+                }
+                attrs.push(UserAttr { hash, content });
+            }
+        } else if input.is_empty() {
+        } else {
+            return Err(la.error());
+        }
+        Ok(UserAttrs { attrs })
+    }
+}
+
+impl ToTokens for UserAttrs {
+    fn to_tokens(&self, out: &mut TokenStream) {
+        for UserAttr { hash, content } in &self.attrs {
+            hash.to_tokens(out);
+            content.to_tokens(out);
+        }
     }
 }
 
@@ -1545,7 +2016,9 @@ impl PreprocessedTree {
 
 impl<'c> Context<'c> {
     /// Returns `[::Variant .field () ...]`
-    pub fn encode_metas_used(&self) -> proc_macro2::Group {
+    pub fn encode_metas_used(&self) -> Result<proc_macro2::Group, ()> {
+        let _: () = self.any_error_occurred.get()?;
+
         let parenthesize =
             |ts| proc_macro2::Group::new(Delimiter::Parenthesis, ts);
         let an_empty = parenthesize(TokenStream::new());
@@ -1623,7 +2096,7 @@ impl<'c> Context<'c> {
         })
         .void_unwrap();
 
-        proc_macro2::Group::new(Delimiter::Bracket, ts)
+        Ok(proc_macro2::Group::new(Delimiter::Bracket, ts))
     }
 }
 
@@ -1819,10 +2292,12 @@ fn unrecognised_error(
             return None;
         }
         let y_ss = SuppliedScope::iter()
-            .filter(|ss| ss.recog_search().any(|s| y_scopes.contains(&s)))
-            .map(|ss| ss.to_string())
-            .join("/");
-        let y_scopes = y_scopes.iter().map(|s| s.as_ref()).join("/");
+            .filter(|ss| ss.recog_search().any(|s| y_scopes.contains(&s)));
+        if y_ss.clone().contains(&supplied_scope) {
+            return None;
+        }
+        let y_ss = y_ss.format("/");
+        let y_scopes = y_scopes.iter().map(|s| s.as_ref()).format("/");
         some_err(&format_args!(
  "meta attribute provided for {}, but recognised by template only for {} ({})",
             supplied_scope,
@@ -1877,14 +2352,6 @@ fn unrecognised_error(
 
 //---------- impls of FindRecogMetas ----------
 
-impl<O: SubstParseContext> FindRecogMetas for Template<O> {
-    fn find_recog_metas(&self, acc: &mut Recognised) {
-        for e in &self.elements {
-            e.find_recog_metas(acc)
-        }
-    }
-}
-
 impl<O: SubstParseContext> FindRecogMetas for TemplateElement<O> {
     fn find_recog_metas(&self, acc: &mut Recognised) {
         match self {
@@ -1903,6 +2370,9 @@ impl<O: SubstParseContext> FindRecogMetas for RepeatedTemplate<O> {
     fn find_recog_metas(&self, acc: &mut Recognised) {
         self.template.find_recog_metas(acc);
         self.whens.find_recog_metas(acc);
+        if let Some((_, exactly_1)) = &self.exactly_1 {
+            exactly_1.find_recog_metas(acc);
+        }
     }
 }
 
@@ -1912,34 +2382,6 @@ impl<O: SubstParseContext> FindRecogMetas for Subst<O> {
     }
 }
 
-macro_rules! impL_find_recog_metas_via_iter { {
-    ( $($gens:tt)* ), $i:ty
-} => {
-    impl<T: FindRecogMetas, $($gens)*> FindRecogMetas for $i {
-        fn find_recog_metas(&self, acc: &mut Recognised) {
-            #[allow(for_loops_over_fallibles)]
-            for item in self {
-                item.find_recog_metas(acc)
-            }
-        }
-    }
-} }
-impL_find_recog_metas_via_iter!((), [T]);
-impL_find_recog_metas_via_iter!((), Option<T>);
-impL_find_recog_metas_via_iter!((U), Punctuated<T, U>);
-
-macro_rules! impL_find_recog_metas_via_deref { {
-    ( $($gens:tt)* ), $i:ty
-} => {
-    impl<$($gens)*> FindRecogMetas for $i {
-        fn find_recog_metas(&self, acc: &mut Recognised) {
-            (**self).find_recog_metas(acc)
-        }
-    }
-} }
-impL_find_recog_metas_via_deref!((O: SubstParseContext), Argument<O>);
-impL_find_recog_metas_via_deref!((T: FindRecogMetas), Box<T>);
-
 impl<O: SubstParseContext> FindRecogMetas for SubstDetails<O> {
     fn find_recog_metas(&self, acc: &mut Recognised) {
         use SD::*;
@@ -1948,6 +2390,7 @@ impl<O: SubstParseContext> FindRecogMetas for SubstDetails<O> {
             Xmeta(v) => v.find_recog_metas(acc),
             vpat(v, _, _) => v.find_recog_metas(acc),
             vtype(v, _, _) => v.find_recog_metas(acc),
+            Impl(v, ..) => v.find_recog_metas(acc),
             tdefvariants(v, _, _) => v.find_recog_metas(acc),
             fdefine(v, _, _) => v.find_recog_metas(acc),
             vdefbody(a, b, _, _) => {
@@ -1955,20 +2398,25 @@ impl<O: SubstParseContext> FindRecogMetas for SubstDetails<O> {
                 b.find_recog_metas(acc);
             }
             paste(v, _) => v.find_recog_metas(acc),
-            paste_spanned(_span, content, ..) => {
-                content.find_recog_metas(acc);
-            }
-            ChangeCase(v, _, _) => v.find_recog_metas(acc),
+            paste_spanned(v, ..) => v.find_recog_metas(acc),
+            ChangeCase(v, ..) => v.find_recog_metas(acc),
             concat(v, ..) => v.find_recog_metas(acc),
+            error(v, ..) => v.find_recog_metas(acc),
+            StringTemplate(v, ..) => v.find_recog_metas(acc),
+            DocTemplate(v, ..) => v.value.find_recog_metas(acc),
 
-            when(v, _) => v.find_recog_metas(acc),
+            when(v, _) => v.find_recog_metas(acc), // probably redundant
+            loop_exactly_1(v, ..) => v.find_recog_metas(acc),
             define(v, _) => v.find_recog_metas(acc),
             defcond(v, _) => v.find_recog_metas(acc),
+            GensCollate(v) => v.inputs.find_recog_metas(acc),
 
             not(v, _) => v.find_recog_metas(acc),
             any(v, _) | all(v, _) => v.find_recog_metas(acc),
             is_empty(_, v) => v.find_recog_metas(acc),
             approx_equal(_, v) => v.find_recog_metas(acc),
+
+            for_loop_count(flc, ..) => flc.find_recog_metas(acc),
 
             For(v, _) => v.find_recog_metas(acc),
             If(v, _) | select1(v, _) => v.find_recog_metas(acc),
@@ -1982,8 +2430,11 @@ impl<O: SubstParseContext> FindRecogMetas for SubstDetails<O> {
             | fname(_)
             | ftype(_)
             | fpatname(_)
+            | v_explicit_discriminant(_)
             | vindex(..)
             | findex(..)
+            | v_is_first(..)
+            | f_is_first(..)
             | tdefkwd(_)
             | Vis(_, _)
             | tattrs(_, _, _)
@@ -2002,7 +2453,9 @@ impl<O: SubstParseContext> FindRecogMetas for SubstDetails<O> {
             | v_is_unit(_)
             | v_is_tuple(_)
             | v_is_named(_)
-            | error(..)
+            | loop_index(..)
+            | loop_initial(..)
+            | loop_final(..)
             | require_beta(..)
             | dbg_all_keywords(_)
             | Crate(_, _) => {}
@@ -2033,6 +2486,13 @@ impl FindRecogMetas for SubstVPat {
     }
 }
 
+impl FindRecogMetas for ForLoopCount {
+    fn find_recog_metas(&self, acc: &mut Recognised) {
+        let Self { over: _, cond } = self;
+        cond.find_recog_metas(acc);
+    }
+}
+
 impl<B: FindRecogMetas> FindRecogMetas for Definition<B> {
     fn find_recog_metas(&self, acc: &mut Recognised) {
         let Self {
@@ -2050,6 +2510,7 @@ impl FindRecogMetas for DefinitionBody {
             DefinitionBody::Normal(v) => v.find_recog_metas(acc),
             DefinitionBody::Paste(v) => v.find_recog_metas(acc),
             DefinitionBody::Concat(v) => v.find_recog_metas(acc),
+            DefinitionBody::LitStr(_) => {}
         }
     }
 }

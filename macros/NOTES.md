@@ -34,6 +34,80 @@ See also
 
 # Future template features
 
+## generics manipulation, needed to collate const generics
+
+### convenience aliases
+
+ * **`${tdefgens, EXTRA}`**: `${gens_collate $tdefgens EXTRA}`
+ * **`${tgens, EXTRA}`**: `${gens_defs_use ${gens_collate ...}}`
+ * **`${tgnames, EXTRA}`**: `${gens_names ${gens_collate ...}}`
+
+### `$impl` shorthand
+
+ * **`$impl`**: `${impl<$tgens> $ttype where $twheres}`
+ * **`${impl TRAIT}`**: `${impl<$tgens> TRAIT for $ttype where $twheres}`
+
+So this does three things:
+
+ 1. implied `<$tgens>`
+ 2. implied `$ttype`
+ 3. implied `where $twheres`
+
+#### Example uses
+
+```text
+$impl {
+    pub fn inherent_method(..) ...;
+}
+
+${impl Display} {
+    fn fmt(...) -> fmt::Result { ... }
+}
+```
+
+Q. is this too magical?
+
+#### Alternative syntax, surrounding curlies
+
+```text
+${impl Display {
+}}
+```
+
+#### Possibilities for adjusting implied elements
+
+`${impl <OVERRIDE GENERICS...> [TRAIT] [for INSTEAD] [where OVERRIDE BOUNDS]}`
+
+Eg
+
+```text
+${impl for $<$ttype Builder>} { ... }
+// meaning
+impl<$tgens> $<$ttype Builder>} where $twheres { ... }
+```
+
+Or the rather silly
+
+```text
+${impl<$tgens, 'x, X> Trait<'x, X> where $twheres, X: 'x} { ... }
+// meaning
+impl<$tgens, 'x, X> Trait<'x, X> for $ttype where $twheres X: 'x { ... }
+```
+
+Or the even sillier
+
+```text
+${impl<${tgens, 'r}> Debug for $<$tname Reference><${tgens, 'r}>
+  where $twheres
+      ${tmeta(refererence(bounds(Debug))) as token_stream, default {}}} 
+{ ... }
+//meaning
+impl<${tgens, 'r}> Debug for $<$tname Reference><${tgens, 'r}>
+where $twheres
+      ${tmeta(refererence(bounds(Debug))) as token_stream, default {}}
+{ ... }
+```
+
 ## Stringification enhancements
 
 ### `${stringify ...}` - re-stringification
@@ -70,37 +144,27 @@ nor compared for equality.
  * `${stringify "requoted"}`: `"\"requoted\""`
  * `${stringify ${concat $fvis}}`: `"\"pub(crate)\""`
 
-### String templating `$"..."`
+### String templating `$"..."` future possibilities
 
-This is a convenient syntax for specifying a string template.
-It is equivalent to a use of `${concat }`.
-(Counts for `${define }` too.)
+The lexical/syntactic restrictions inside `$" ${ ... } "`
+are quite severe.
 
-The leading `$` is followed by a (possbily raw) string literal.
+There are two separate problems:
 
-The string literal contents is lexed as follows:
+ * Lexing Rust that might contain string literals including
+   raw literals, strings with prefixes, lifetimes, characters,
+   etc., is really hard.
 
- * Literal text
- * Expansions in the forms
-   `$keyword`, `${keyword ...}`, `$<...>`,
-   but `"`, `'` and ``\`` are completely forbidden within the `...`.
-   If you need this, use a `${define ...}`.
- * Doubled dollars `$$`
+   Existing lexer libraries don't let you lex incrementally,
+   but we need that because we need to return to literal
+   text mode after the expansion.
+
+ * The anomalous lexical behaviour inside (say) `$" ${dbg { ... }} "`.
+   See `LexicalContext` in `string_template.rs`.
 
 Possibly in the future we might support
 `${"template with $1 positional arguments" $< blarky $fname >}`
 or similar.
-
-### Doc attributes
-
-We could support `$///` and `$//!`.
-The compiler turns these into `#[doc(...)]` and `#![doc(...)]`.
-
-So we would have to recognise `$#[doc` and `$#![doc`.
-(This means we would find it hard (or maybe impossible)
-to use `$#` for anything other than attributes.)
-
-The literal would be processed as for `$"..."`.
 
 ### Byte strings
 
@@ -130,21 +194,21 @@ and that wouldn't be a breaking change?
 In the `${Xmeta as ...}` table:
 
   * **`attrs(A1, A2, ....)`**, **`attrs(! A1, A2, ....)`**:
-	Expands to a subset of the `#[attrname ]`s:
-	Only any attributes matching `A1` and `A2`,
-	or all attributes except those,
-	respectively.
+    Expands to a subset of the `#[attrname ]`s:
+    Only any attributes matching `A1` and `A2`,
+    or all attributes except those,
+    respectively.
 
-	It is not an error if there are no matching attributes.
-	It is also not an error if the driver specified attributes
-	that are filtered out.
+    It is not an error if there are no matching attributes.
+    It is also not an error if the driver specified attributes
+    that are filtered out.
 
-	However, if there are any attributes supplied by the driver,
-	but not used, it is an error.
+    However, if there are any attributes supplied by the driver,
+    but not used, it is an error.
 
     The filtering is as for `${Xattrs }`,
-	but does not filter out `#[deftly]` or `#[derive_deftly]`
-	by default.
+    but does not filter out `#[deftly]` or `#[derive_deftly]`
+    by default.
 
 This is as proposed in
 <https://gitlab.torproject.org/Diziet/rust-derive-deftly/-/issues/139>.
@@ -155,7 +219,7 @@ In the `${Xmeta as ...}` table:
 
   * **`attrs(A1(A2))`**:
 
-	Each `attrname ...` generates `#[A1(A2(attrname ...))]`.
+    Each `attrname ...` generates `#[A1(A2(attrname ...))]`.
 
 Advantages: the template can rename the attributes.
 The template can stuff things into deeper levels of the tree.
@@ -302,11 +366,11 @@ Syntax and semantics TBD.  Some notes:
    For things that need to split off fields        struct Foo as above {
    and talk only about subsets of the generics         field: Box<T>,
       generic parameter uses (for fields)
-      		$fgens					T,
-		$fgens_omitted				'l, C
+            $fgens                  T,
+        $fgens_omitted              'l, C
       For explicit iteration, within ${for tgens ...} or $( ... )
-		$tgname					'l   	T   	C
-		$tgbounds ???
+        $tgname                 'l      T       C
+        $tgbounds ???
 
    Something for being able to handle structs/unions/enums
    equally in template, whatever that means.  We need to expand
@@ -337,9 +401,9 @@ won't get in the way.
    invokes the from-struct derivation machinery; enables:
     1. use of `#[derive_deftly(ReuseableMacro)]` on this very struct
     2. later use of `derive_deftly_adhoc!` of the same struct
-	   (if `#[derive_defly_adhoc]` specified)
+       (if `#[derive_defly_adhoc]` specified)
     3. `#[deftly(...)]` attributes on bits of the data structure
-	   (checked via chaining technique).
+       (checked via chaining technique).
 
  * **`define_derive_deftly!{ [export] MACNAME: TEMPLATE }`**:
    define a reusable template, which may be invoked as

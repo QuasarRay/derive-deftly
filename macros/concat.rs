@@ -1,6 +1,7 @@
 //! Implementation of string concatenation `${concat }`
 
 use super::framework::*;
+use string_template::LexicalContext;
 
 /// Accumulator for string concatenation `${concat }`
 ///
@@ -8,38 +9,60 @@ use super::framework::*;
 /// i.e., it corresponds to the lexical context for a `${concat }`,
 /// and collects the string to be output.
 #[derive(Debug)]
-pub struct Accumulator {
+pub struct Accumulator<L: LexicalContext = ()> {
     def_span: Span,
-    out_span: Option<Span>,
+    tspan: Option<Span>,
     text: String,
     errors: ErrorAccumulator,
+    lexical_context: PhantomData<L>,
 }
 
-impl Accumulator {
-    pub fn finish_literal(self) -> syn::Result<syn::LitStr> {
-        let out_span = self.out_span.unwrap_or(self.def_span);
-        let text = self.errors.finish_with(self.text)?;
-        let lit = syn::LitStr::new(&text, out_span);
-        Ok(lit)
+impl<L: LexicalContext> Template<Accumulator<L>> {
+    pub fn expand_to_lit<'c>(
+        &self,
+        kw_span: Span,
+        gctx: GeneralContext<'c>,
+    ) -> syn::Result<syn::LitStr> {
+        Ok(self.expand_to_lit_inner(kw_span, gctx)?.0)
     }
 
-    pub fn finish_onto<O>(self, np: &O::NotInPaste, out: &mut O)
-    where
-        O: ExpansionOutput,
-    {
+    fn expand_to_lit_inner<'c>(
+        &self,
+        kw_span: Span,
+        gctx: GeneralContext<'c>,
+    ) -> syn::Result<(syn::LitStr, Option<Span>)> {
+        let mut accum = concat::Accumulator::new_with_span(kw_span);
+        self.expand(gctx, &mut accum);
+        accum.finish_literal()
+    }
+
+    pub fn expand_onto<'c, O: ExpansionOutput>(
+        &self,
+        kw_span: Span,
+        gctx: GeneralContext<'c>,
+        np: &O::NotInPaste,
+        out: &mut O,
+    ) {
         // We *would* support ${paste ${concat ...}} but it would be weird.
         let _: O::NotInPaste = *np;
 
-        (|| {
-            let lit = self.finish_literal()?;
-            out.append_syn_litstr(&lit);
-            Ok(())
-        })()
-        .unwrap_or_else(|err| out.record_error(err))
+        match self.expand_to_lit_inner(kw_span, gctx) {
+            Ok((y, tspan)) => out.append_syn_litstr(&y, tspan),
+            Err(e) => out.record_error(e),
+        }
+    }
+}
+
+impl<L: LexicalContext> Accumulator<L> {
+    fn finish_literal(self) -> syn::Result<(syn::LitStr, Option<Span>)> {
+        let tspan = self.tspan;
+        let out_span = tspan.unwrap_or(self.def_span);
+        let text = self.errors.finish_with(self.text)?;
+        let lit = syn::LitStr::new(&text, out_span);
+        Ok((lit, tspan))
     }
 
-    fn append_display(&mut self, span: Span, plain: impl Display + Spanned) {
-        self.out_span.get_or_insert(span);
+    fn append_display(&mut self, plain: impl Display + Spanned) {
         write!(&mut self.text, "{}", plain).expect("Display onto String")
     }
 
@@ -174,14 +197,14 @@ fn recurse_display_type_like(
     Ok(())
 }
 
-impl SubstParseContext for Accumulator {
+impl<L: LexicalContext> SubstParseContext for Accumulator<L> {
     type NotInPaste = ();
     type NotInConcat = Void;
     type NotInBool = ();
     type BoolOnly = Void;
     type ConcatOnly = ();
     type DbgContent = Template<Self>;
-    type SpecialParseContext = ();
+    type AllowTemplate = L;
 
     fn not_in_paste(_: &impl Spanned) -> syn::Result<()> {
         Ok(())
@@ -195,14 +218,17 @@ impl SubstParseContext for Accumulator {
     fn concat_only(_: &impl Spanned) -> syn::Result<()> {
         Ok(())
     }
+    fn is_tokens_vary_behaviour() -> Option<AllowTokens<Self>> {
+        None
+    }
 }
 
-impl ExpansionOutput for Accumulator {
+impl<L: LexicalContext> ExpansionOutput for Accumulator<L> {
     fn append_identfrag_toks<I: IdentFrag>(
         &mut self,
         ident: &I,
     ) -> Result<(), I::BadIdent> {
-        self.append_display(ident.span(), ident.fragment());
+        self.append_display(ident.fragment());
         Ok(())
     }
     fn append_idpath<A, B, I>(
@@ -230,13 +256,16 @@ impl ExpansionOutput for Accumulator {
         }
         Ok(())
     }
-    fn append_syn_litstr(&mut self, lit: &syn::LitStr) {
+    fn append_syn_litstr(&mut self, lit: &syn::LitStr, tspan: Option<Span>) {
         if lit.suffix() != "" {
             self.errors
                 .push(lit.error("string suffix forbidden in ${concat }"));
             return;
         }
-        self.append_display(lit.span(), lit.value());
+        if let Some(tspan) = tspan {
+            self.tspan.get_or_insert(tspan);
+        }
+        self.append_display(lit.value());
     }
     fn append_syn_type(
         &mut self,
@@ -259,24 +288,28 @@ impl ExpansionOutput for Accumulator {
         kw_span: Span,
         ctx: GeneralContext<'c>,
         msg: &mut String,
-        content: &Template<Accumulator>,
+        content: &Template<Accumulator<L>>,
     ) -> fmt::Result {
-        let mut child = Accumulator::new_with_span(kw_span);
-        content.expand(ctx, &mut child);
-        match child.errors.examine() {
-            Some(e) => write!(msg, "/* ERROR: {} */", e)?,
-            None => write!(msg, "{}", child.text)?,
+        match content.expand_to_lit_inner(kw_span, ctx) {
+            Ok((y, tspan)) => {
+                write!(msg, "{:?}", y.value())?;
+                self.append_syn_litstr(&y, tspan);
+            }
+            Err(e) => {
+                write!(msg, "/* ERROR: {} */", e)?;
+                self.record_error(e);
+            }
         }
-        child.finish_onto(&(), self);
         Ok(())
     }
 
     fn new_with_span(kw_span: Span) -> Self {
         Accumulator {
             def_span: kw_span,
-            out_span: None,
+            tspan: None,
             text: String::new(),
             errors: ErrorAccumulator::default(),
+            lexical_context: PhantomData,
         }
     }
     fn ignore_impl(self) -> syn::Result<()> {
@@ -298,13 +331,22 @@ impl ExpansionOutput for Accumulator {
     fn record_error(&mut self, err: syn::Error) {
         self.errors.push(err);
     }
+
+    fn from_token_accumulator<'o>(
+        (_not_in_paste, not_in_concat): &((), Void),
+        _out: &'o mut TokenAccumulator,
+    ) -> &'o mut Self {
+        void::unreachable(*not_in_concat);
+    }
 }
 
-impl Expand<Accumulator> for TemplateElement<Accumulator> {
+impl<L: LexicalContext> Expand<Accumulator<L>>
+    for TemplateElement<Accumulator<L>>
+{
     fn expand<'c>(
         &self,
         ctx: GeneralContext<'c>,
-        out: &mut Accumulator,
+        out: &mut Accumulator<L>,
     ) -> syn::Result<()> {
         match self {
             TE::Ident(_ident, not_in_concat) => {
@@ -312,7 +354,7 @@ impl Expand<Accumulator> for TemplateElement<Accumulator> {
                 // but it would be confusing.
                 void::unreachable(*not_in_concat);
             }
-            TE::LitStr(lit) => out.append_syn_litstr(&lit),
+            TE::LitStr(lit) => out.append_syn_litstr(&lit, Some(lit.span())),
             TE::Subst(e) => e.expand(ctx, out)?,
             TE::Repeat(e) => e.expand(ctx, out),
             TE::Literal(_, allow_tokens)

@@ -24,6 +24,7 @@ impl SubstParseContext for BooleanContext {
     type NotInBool = Void;
     type ConcatOnly = Void;
     type BoolOnly = ();
+    type AllowTemplate = ();
     const IS_BOOL: bool = true;
     type DbgContent = Subst<BooleanContext>;
 
@@ -39,6 +40,9 @@ impl SubstParseContext for BooleanContext {
     fn meta_recog_usage(_: &meta::SubstMeta<Self>) -> meta::Usage {
         meta::Usage::BOOL_ONLY
     }
+    fn is_tokens_vary_behaviour() -> Option<AllowTokens<Self>> {
+        None
+    }
 
     fn not_in_bool(span: &impl Spanned) -> syn::Result<Void> {
         Err(span.error(
@@ -46,10 +50,12 @@ impl SubstParseContext for BooleanContext {
         ))
     }
 
-    type SpecialParseContext = ();
-
     fn missing_keyword_arguments(kw_span: Span) -> syn::Result<Void> {
         Err(kw_span.error("missing parameters to condition"))
+    }
+
+    fn default_subst_meta_as(_: Span) -> syn::Result<meta::SubstAsInfo<Self>> {
+        Ok(meta::SubstAsInfo::Bool(()))
     }
 }
 
@@ -66,6 +72,8 @@ impl Subst<BooleanContext> {
         let v_fields = || ctx?.variant(&kw_span).map(|v| &v.fields);
         use syn::Fields as SF;
 
+        let within_loop_body = || gctx.within_loop_body(kw_span);
+
         let expand = |x: &Template<_>| {
             let mut out = TokenAccumulator::new();
             x.expand(gctx, &mut out);
@@ -77,10 +85,18 @@ impl Subst<BooleanContext> {
             SD::is_enum(..) => ctx?.is_enum(),
             SD::is_struct(..) => matches!(ctx?.top.data, syn::Data::Struct(_)),
             SD::is_union(..) => matches!(ctx?.top.data, syn::Data::Union(_)),
+            SD::v_is_first(..) => ctx?.variant(&kw_span)?.index == 0,
+            SD::f_is_first(..) => ctx?.field(&kw_span)?.index == 0,
             SD::v_is_unit(..) => matches!(v_fields()?, SF::Unit),
             SD::v_is_tuple(..) => matches!(v_fields()?, SF::Unnamed(..)),
             SD::v_is_named(..) => matches!(v_fields()?, SF::Named(..)),
             SD::tgens(_) => !ctx?.top.generics.params.is_empty(),
+
+            SD::v_explicit_discriminant(_at) => {
+                Result::<_, NoVariantExlicitDiscriminant>::is_ok(
+                    &ctx?.v_explicit_discriminant(kw_span)?,
+                )
+            }
 
             SD::Xmeta(sm) => {
                 let meta::SubstMeta {
@@ -97,20 +113,15 @@ impl Subst<BooleanContext> {
                     None => {}
                     Some((_, nb)) => void::unreachable(*nb),
                 }
-                use meta::SubstAs as mSA;
-                if let Some(as_) = as_ {
-                    match as_ {
-                        mSA::expr(nb, ..)
-                        | mSA::ident(nb, ..)
-                        | mSA::items(nb, ..)
-                        | mSA::path(nb)
-                        | mSA::str(nb)
-                        | mSA::token_stream(nb, ..)
-                        | mSA::ty(nb) => void::unreachable(*nb),
-                    }
-                };
+                match as_ {
+                    meta::SubstAsInfo::Expand(a) => void::unreachable(a.nb),
+                    meta::SubstAsInfo::Bool(()) => {}
+                }
                 is_found(label.search_eval_bool(sm.pmetas(ctx?, kw_span)?))
             }
+
+            SD::loop_initial(..) => within_loop_body()?.is_initial(),
+            SD::loop_final(..) => within_loop_body()?.is_final(),
 
             SD::is_empty(_, content) => expand(content)?.is_empty(),
             SD::approx_equal(_, [a, b]) => {
@@ -179,17 +190,24 @@ impl Subst<BooleanContext> {
             | SD::fattrs(_, _, not_in_bool)
             | SD::tdefgens(_, not_in_bool)
             | SD::tgnames(_, not_in_bool)
+            | SD::GensCollate(generics::Collate { not_in_bool, .. })
             | SD::twheres(_, not_in_bool)
             | SD::vpat(_, _, not_in_bool)
             | SD::fpatname(not_in_bool)
+            | SD::Impl(_, _, not_in_bool, _)
             | SD::tdefvariants(_, _, not_in_bool)
             | SD::fdefine(_, _, not_in_bool)
             | SD::vdefbody(_, _, _, not_in_bool)
             | SD::paste(_, not_in_bool)
-            | SD::paste_spanned(_, _, not_in_bool, ..)
+            | SD::paste_spanned(_, not_in_bool, ..)
             | SD::ChangeCase(.., paste::ChangeCaseOkIn { not_in_bool, .. })
             | SD::concat(_, not_in_bool, ..)
+            | SD::StringTemplate(_, not_in_bool, ..)
+            | SD::DocTemplate(_, not_in_bool, ..)
             | SD::when(_, not_in_bool)
+            | SD::loop_index(not_in_bool, ..)
+            | SD::loop_exactly_1(_, not_in_bool, ..)
+            | SD::for_loop_count(_, not_in_bool, ..)
             | SD::define(_, not_in_bool)
             | SD::defcond(_, not_in_bool)
             | SD::For(_, not_in_bool)
@@ -202,6 +220,15 @@ impl Subst<BooleanContext> {
             | SD::Crate(_, not_in_bool) => void::unreachable(*not_in_bool),
         };
         Ok(r)
+    }
+}
+
+impl WithinLoopBody {
+    pub fn is_initial(&self) -> bool {
+        self.yes_i == 0
+    }
+    pub fn is_final(&self) -> bool {
+        self.yes_i + 1 == self.yes_count
     }
 }
 

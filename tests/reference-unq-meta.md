@@ -898,9 +898,10 @@ These checks are disabled by `#[derive_deftly_adhoc]`.
  * `${tmeta(simple) as str}`: `"String"`
  * `${tmeta(simple) as token_stream}`: `String`
  * `${tmeta(gentype) as ty}`: `« Vec::<i32> »`
- * `${tmeta(gentype) as str}`: `"Vec<i32>"`
+ * `${tmeta(gentype) as str}`: error, ``expected string literal, for meta value``
  * `${tmeta(gentype) as token_stream}`: `Vec<i32>`
  * `${vmeta(value) as ident}`: `unit_toplevel`, `enum_variant`
+ * `${vmeta(value) as expr}`: `(unit_toplevel)`, `({ enum_variant })`
  * `${tmeta(some_vis) as vis}`: `pub(crate)`
  * `${fmeta(nested(inner)) as expr}` for `field` in `Struct`: `(42)`
  * `${fmeta(nested(inner)) as expr, quoted rigorous}` for `field` in `Struct`: rejected, ``string literal attribute value is ambiguous``
@@ -919,6 +920,7 @@ In `Enum::NamedVariant`:
  * `${fmeta(same_attrs) as attrs}` for `field`: `#[some] #[other(y)]`
  * `${fmeta(same_attrs) as attrs}` for `field_b`: `#[some] #[other(y)]`
  * `${fmeta(same_attrs) as attrs}` for `field_e`: `#[some] #[other(y)]`
+ * `${fmeta(same_attrs) as attrs}` for `field_o`: `#[some] #[other(y)]`
  * `${fmeta(exciting_attrs) as attrs}`: `#[with = funny::<A,B>::syntax]`
 
 #### Examples involving pasting
@@ -994,7 +996,7 @@ that come *after* the `#[derive(..., Deftly, ...)]`.
 
 ##### For `Enum`
 
- * `${vattrs deftly}` for `UnitVariant`: `#[deftly(value="enum_variant")]`
+ * `${vattrs deftly}` for `UnitVariant`: `#[deftly(value = { enum_variant })]`
 
 <div id="x:findex">
 <div id="x:vindex">
@@ -1191,7 +1193,7 @@ Skips this repetition if the `CONDITION` is not true.
 
 #### Example
 
- * `$( ${when vmeta(value)} ${vmeta(value) as str} )` for `Enum`: `"enum_variant"`
+ * `$( ${when vmeta(value)} ${vmeta(value) as ident} )` for `Enum`: `enum_variant`
 
 <div id="x:if">
 
@@ -1385,10 +1387,12 @@ Can be used as a number, or a tuple field name.
 
 All these features are available only in [**beta**].
 
+<!-- XXXX loop_index and for_loop_count examples very good any more -->
+
 #### Examples
 
- * `$( ${when not(fmeta(same_attrs))} $loop_index = $fname; )` for `Enum`: `0 = 0; 1 = field_o;`
- * `${for_loop_count fields not(fmeta(same_attrs))}` for `Enum`: `2`
+ * `$( ${when not(fmeta(same_attrs))} $loop_index = $fname; )` for `Enum`: `0 = 0;`
+ * `${for_loop_count fields not(fmeta(same_attrs))}` for `Enum`: `1`
  * `$( ${loop_exactly_1 "too few"} $fname )` for `Unit`: error, ``too few (in this data structure)``
  * `$( ${loop_exactly_1 "too many"} $fname )` for `Struct`: error, ``too many (first: in this field)``
  * `$( ${loop_exactly_1 "just right"} $fname )` for `Tuple`: `0`
@@ -1808,12 +1812,14 @@ See above for
 
 Available only in [**beta**].
 
+<!-- XXXX loop_... examples maybe not very good any more -->
+
 #### Examples
 
  * `$( $fname ${if not(loop_final) {, }} )` for `Struct`: `field, field_b`
  * `${concat $( ${when not(v_is_unit)} $vname ${if not(loop_final) {", "}} )}`: `"TupleVariant, NamedVariant"`
  * `$( ${when fmeta(same_attrs)} ${if loop_initial {let }} $fpatname ${if loop_final {;} else {,}} )` for `Unit`: `/*empty*/`
- * `$( ${when fmeta(same_attrs)} ${if loop_initial {let }} $fpatname ${if loop_final {;} else {,}} )` for `Enum`: `let f_field, f_field_b, f_field_e;`
+ * `$( ${when fmeta(same_attrs)} ${if loop_initial {let }} $fpatname ${if loop_final {;} else {,}} )` for `Enum`: `let f_field, f_field_b, f_field_e, f_field_o;`
 
 <div id="c:v_explicit_discriminant">
 
@@ -2293,8 +2299,8 @@ struct SimpleUnit;
 
 #[derive(Deftly)]
 #[derive(Clone)]
-#[deftly(simple = "String", gentype = "Vec<i32>")]
-#[deftly(value = "unit_toplevel", some_vis = "pub(crate)")]
+#[deftly(simple = "String", gentype = { Vec<i32> })]
+#[deftly(value = unit_toplevel, some_vis = pub(crate))]
 pub struct Unit<const C: usize = 1>;
 
 #[derive(Deftly, Clone)]
@@ -2320,18 +2326,19 @@ where T: 'l, T: TryInto<u8>
 pub enum Enum<'a, 'l: 'a, T: Display = usize, const C: usize = 1>
 where T: 'l, T: TryInto<u8>
 {
-    #[deftly(value = "enum_variant")]
+    #[deftly(value = { enum_variant })]
     UnitVariant = 2,
-    #[deftly(items = "type T = i32; const K: T = 7;")]
+    #[deftly(items = { type T = i32; const K: T = 7; })]
     TupleVariant(std::iter::Once::<T>),
     NamedVariant { 
-        #[deftly(same_attrs = "some", same_attrs = "other(y)")]
-        #[deftly(exciting_attrs = "#[with = funny::<A,B>::syntax]")]
+        #[deftly(same_attrs = some, same_attrs = other(y))]
+        #[deftly(exciting_attrs = { #[with = funny::<A,B>::syntax] })]
         field: &'l &'a T,
-        #[deftly(same_attrs = "some, other(y)")]
+        #[deftly(same_attrs = { some, other(y) })]
         field_b: String,
-        #[deftly(same_attrs = "#[some] #[other(y)]")]
+        #[deftly(same_attrs = { #[some] #[other(y)] })]
         field_e: <T as TryInto<u8>>::Error,
+        #[deftly(same_attrs = "some, other(y)")]
         field_o: Option<i32>,
      },
 }

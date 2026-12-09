@@ -19,6 +19,7 @@ derive_deftly_adhoc! {
     DataType:
 
     const K: () = ${tmeta(wrong) as expr}
+    const L: () = ${tmeta(dot) as expr}
 }
 // Invoke derive_deftly_adhoc! a second time, because (empirically) the
 // attempt to parse "{" causes some kind of nonlocal exit:
@@ -72,6 +73,16 @@ derive_deftly_adhoc! {
 #[derive_deftly_adhoc]
 #[deftly(value = very < wrong)]
 struct MetaValueBareForbidden;
+
+#[derive(Deftly)]
+#[derive_deftly_adhoc]
+#[deftly(value2 = )]
+struct MetaValueBareForbidden2;
+
+#[derive(Deftly)]
+#[derive_deftly_adhoc]
+#[deftly(value3 = setting = inner_value)]
+struct MetaValueBareForbidden3;
 
 define_derive_deftly! {
     export MetaQuotedWithoutBeta:
@@ -157,6 +168,10 @@ derive_deftly_adhoc! {
     //  https://gitlab.torproject.org/Diziet/rust-derive-deftly/-/issues/48#note_3284656
     ${tmeta(unit) as token_stream, default {}}
 }
+derive_deftly_adhoc! {
+    DataType:
+    ${tmeta as token_stream}
+}
 
 define_derive_deftly! {
     UnusedUnit beta_deftly:
@@ -166,5 +181,51 @@ define_derive_deftly! {
 #[derive_deftly(UnusedUnit)]
 #[deftly(unit)]
 struct UnusedUnit;
+
+define_derive_deftly! {
+    UnusedDueToError beta_deftly:
+    ${error "force failure"}
+}
+#[derive(Deftly)]
+#[derive_deftly(UnusedDueToError)]
+#[deftly(unused)] // shouldn't be reported, since template has error
+struct UnusedDueToError;
+
+define_derive_deftly! {
+    UnusedDueToSyntax beta_deftly, expect items:
+    not item;
+}
+#[derive(Deftly)]
+#[derive_deftly(UnusedDueToSyntax)]
+#[deftly(ignored)]
+struct UnusedDueToSyntax;
+
+define_derive_deftly! {
+    IgnoredDueToCondition:
+
+    $(
+        ${when not(fmeta(thing(okay)))}
+        ${if fmeta(thing(x)) { }}
+    )
+}
+#[derive(Deftly)]
+#[derive_deftly(IgnoredDueToCondition)]
+struct IgnoredDueToCondition {
+    #[deftly(thing(okay))]
+    #[deftly(thing(x))]
+    a: bool,
+}
+#[derive(Deftly)]
+#[derive_deftly(IgnoredDueToCondition)]
+struct IgnoredDueToCondition2 {
+    #[deftly(thing(okay))]
+    #[deftly(thing(x = "x"))]
+    a: bool,
+}
+
+derive_deftly_adhoc! {
+    DataType beta_deftly:
+    ${if false { ${tmeta(missing)} }} // forgot `as`, but unreachable
+}
 
 fn main() {}

@@ -184,7 +184,7 @@ impl<O: SubstParseContext> ChangeCaseOkIn<O> {
 /// or an enum to represent a case conversion.
 /// This macro defines both.  Specifically:
 ///  * The fieldless enum `ChangeCase`.
-///  * Its `FromStr` implementation, which accepts the `$keyword`s.
+///  * Its `from_ident` implementation, which accepts the `$keyword`s.
 ///  * Its `apply()` method, which actually performs the conversion.
 ///
 /// `$heck` is the name of the `As` conversion struct in the heck
@@ -193,22 +193,25 @@ impl<O: SubstParseContext> ChangeCaseOkIn<O> {
 /// `$keyword` are the keywords we recognise for this case conversion.
 macro_rules! define_cases { {
     $(
-        $heck:ident $( $keyword:literal )* $in_paste:ident,
+        $heck:ident $($beta:ident)? $( $keyword:literal )+ $in_paste:ident
+        $($impl_info:ident)*,
     )*
 } => {
     #[derive(Debug, Clone, Copy)]
     pub enum ChangeCase {
       $(
         #[cfg(feature = "case")]
-        $heck,
+        $heck $( ($beta::Enabled) )?,
       )*
     }
 
-    impl FromStr for ChangeCase {
-        type Err = ();
+    impl ChangeCase {
         #[allow(unreachable_code)]
-        fn from_str(s: &str) -> Result<Self, ()> {
-            Ok(match s {
+        pub fn from_ident(
+            ident: &syn::Ident,
+        ) -> Result<Option<Self>, syn::Error> {
+            let s = ident.to_string();
+            Ok(Some(match &*s {
               $(
                 $( $keyword )|* => {
                     // Minimal build, so no need to bother with a proper error.
@@ -218,11 +221,13 @@ macro_rules! define_cases { {
                     );
 
                     #[cfg(feature = "case")]
-                    ChangeCase::$heck
+                    ChangeCase::$heck $( (
+                        $beta::Enabled::new_for_syntax(ident.span())?
+                    ) )?
                 },
               )*
-                _ => return Err(()),
-            })
+                _ => return Ok(None),
+            }))
         }
     }
 
@@ -231,7 +236,8 @@ macro_rules! define_cases { {
             match self {
               $(
                 #[cfg(feature = "case")]
-                ChangeCase::$heck => heck::$heck(input).to_string(),
+                ChangeCase::$heck { .. } =>
+                    impl_case! { input, $heck $($impl_info)* },
               )*
             }
         }
@@ -240,23 +246,31 @@ macro_rules! define_cases { {
             match self {
               $(
                 #[cfg(feature = "case")]
-                ChangeCase::$heck => $in_paste(()),
+                ChangeCase::$heck { .. } => $in_paste(()),
               )*
             }
         }
     }
 } }
+#[allow(unused)] // unused if the feature is disabled
+macro_rules! impl_case {
+    { $input:expr, $heck:ident } => {  heck::$heck($input).to_string() };
+    { $input:expr, $heck:ident $simply:ident } => { $input.$simply() };
+}
 
 define_cases! {
-    // heck API       our keyword (and aliases)  our example(s)
-    AsUpperCamelCase    "pascal_case"         "upper_camel_case"   Ok,
-    AsLowerCamelCase    "lower_camel_case"                         Ok,
-    AsSnakeCase         "snake_case"                               Ok,
-    AsShoutySnakeCase   "shouty_snake_case"                        Ok,
-    AsKebabCase         "kebab_case"                               Err,
-    AsShoutyKebabCase   "shouty_kebab_case"                        Err,
-    AsTitleCase         "title_case"                               Err,
-    AsTrainCase         "train_case"                               Err,
+    // heck API            our keyword           outside  impl.
+    //              bets?  (and aliases)         concat?  info?
+    AsUpperCamelCase       "pascal_case" "upper_camel_case" Ok,
+    AsLowerCamelCase       "lower_camel_case"     Ok,
+    AsSnakeCase            "snake_case"           Ok,
+    AsShoutySnakeCase      "shouty_snake_case"    Ok,
+    AsKebabCase            "kebab_case"           Err,
+    AsShoutyKebabCase      "shouty_kebab_case"    Err,
+    AsTitleCase            "title_case"           Err,
+    AsTrainCase            "train_case"           Err,
+    SimplyLowerCase beta   "simply_lower_case"    Ok      to_lowercase,
+    SimplyUpperCase beta   "simply_upper_case"    Ok      to_uppercase,
 }
 
 //---------- TokenPastesAsIdent ----------
@@ -286,6 +300,81 @@ impl<T: ToTokens> IdentFrag for TokenPastesAsIdent<T> {
 
     fn fragment(&self) -> String {
         self.0.to_token_stream().to_string()
+    }
+}
+
+//---------- substitutions ----------
+
+#[derive(Debug)]
+pub struct SubstSpanned {
+    span: Argument,
+    content: Argument<paste::Items>,
+}
+
+impl Parse for SubstSpanned {
+    fn parse(input: ParseStream) -> syn::Result<Self> {
+        let span = input.parse()?;
+        let content = input.parse()?;
+        Ok(SubstSpanned { span, content })
+    }
+}
+
+impl SubstSpanned {
+    pub fn expand<'c, O: ExpansionOutput>(
+        &self,
+        gctx: GeneralContext<'c>,
+        kw_span: Span,
+        out: &mut O,
+    ) -> syn::Result<()> {
+        let span = self.span.span_from_arg(gctx).unwrap_or_else(|e| {
+            out.record_error(e);
+            kw_span
+        });
+        paste::expand(gctx, span, &self.content, out)
+    }
+}
+
+impl UniformlyAnalysable for SubstSpanned {
+    fn impl_analyse<V: Visitor>(&self, v: &mut V) -> Result<(), V::E> {
+        let SubstSpanned { span, content } = self;
+        span.analyse(v)?;
+        content.analyse(v)?;
+        Ok(())
+    }
+}
+
+#[derive(Debug)]
+pub struct SubstChangeCaseBody {
+    case: paste::ChangeCase,
+    content: Template<paste::Items>,
+}
+
+impl SubstChangeCaseBody {
+    pub fn parse(input: ParseStream, case: ChangeCase) -> syn::Result<Self> {
+        let content = Template::parse(input)?;
+        Ok(SubstChangeCaseBody { case, content })
+    }
+}
+
+impl SubstChangeCaseBody {
+    pub fn expand<'c, O: ExpansionOutput>(
+        &self,
+        gctx: GeneralContext<'c>,
+        kw_span: Span,
+        out: &mut O,
+    ) -> syn::Result<()> {
+        let SubstChangeCaseBody { case, content } = self;
+        let mut items = paste::Items::new(kw_span);
+        content.expand(gctx, &mut items);
+        items.assemble(out, Some(*case))?;
+        Ok(())
+    }
+}
+
+impl UniformlyAnalysable for SubstChangeCaseBody {
+    fn impl_analyse<V: Visitor>(&self, v: &mut V) -> Result<(), V::E> {
+        let SubstChangeCaseBody { case: _, content } = self;
+        content.analyse(v)
     }
 }
 
@@ -742,6 +831,7 @@ impl SubstParseContext for Items {
     type BoolOnly = Void;
     type ConcatOnly = Void;
     type DbgContent = Template<Self>;
+    type AllowTemplate = ();
 
     fn not_in_bool(_: &impl Spanned) -> syn::Result<()> {
         Ok(())
@@ -755,43 +845,19 @@ impl SubstParseContext for Items {
             .error("not allowed in within ${paste ...} (or case_changing)"))
     }
 
-    type SpecialParseContext = Option<AngleBrackets>;
-}
-
-impl SpecialParseContext for Option<AngleBrackets> {
-    fn before_element_hook(
-        &mut self,
-        input: ParseStream,
-    ) -> syn::Result<Option<SpecialInstructions>> {
-        if input.peek(Token![>]) {
-            if let Some(state) = self {
-                let _: Token![>] = input.parse()?;
-                state.found_close = true;
-                return Ok(Some(SpecialInstructions::EndOfTemplate));
-            } else {
-                return Err(
-                    input.error("stray > within curly-bracketed ${paste }")
-                );
-            }
-        }
-        return Ok(None);
+    fn is_tokens_vary_behaviour() -> Option<AllowTokens<Self>> {
+        None
     }
-}
 
-/// Parsing state for `$<...>`
-#[derive(Default)]
-pub struct AngleBrackets {
-    found_close: bool,
-}
-
-impl AngleBrackets {
-    pub fn finish(self, start_span: Span) -> syn::Result<()> {
-        if !self.found_close {
-            return Err(
-                start_span.error("unmatched paste $< start - missing >")
-            );
-        }
-        Ok(())
+    fn default_subst_meta_as(
+        kw: Span,
+    ) -> syn::Result<meta::SubstAsInfo<Self>> {
+        Ok(meta::SubstAsInfo::Expand(meta::SubstAsResolved {
+            as_: meta::SubstAs::str,
+            nb: (),
+            kw_span: kw,
+            multiplicity: meta::MultiplicityCollector::default(),
+        }))
     }
 }
 
@@ -843,7 +909,7 @@ impl ExpansionOutput for Items {
         });
         Ok(())
     }
-    fn append_syn_litstr(&mut self, lit: &syn::LitStr) {
+    fn append_syn_litstr(&mut self, lit: &syn::LitStr, _: Option<Span>) {
         self.append_plain(lit.span(), lit.value());
     }
     fn append_syn_type_inner(
@@ -858,7 +924,7 @@ impl ExpansionOutput for Items {
                     let (last_segment, last_punct) = path
                         .path
                         .segments
-                        .pop()
+                        .pop_pair_()
                         .ok_or_else(|| {
                             te_span.error(
                                 "derive-deftly token pasting applied to path with no components",
@@ -902,16 +968,19 @@ impl ExpansionOutput for Items {
         void::unreachable(*bool_only)
     }
 
+    fn from_token_accumulator<'o>(
+        (not_in_paste, _not_in_concat): &(Void, ()),
+        _out: &'o mut TokenAccumulator,
+    ) -> &'o mut Self {
+        void::unreachable(*not_in_paste);
+    }
+
     fn record_error(&mut self, err: syn::Error) {
         self.errors.push(err);
     }
 
     fn new_with_span(kw_span: Span) -> Self {
         Self::new(kw_span)
-    }
-
-    fn default_subst_meta_as(_: Span) -> syn::Result<meta::SubstAs<Self>> {
-        Ok(meta::SubstAs::str(()))
     }
 
     fn ignore_impl(self) -> syn::Result<()> {
@@ -980,7 +1049,7 @@ impl Expand<Items> for TemplateElement<Items> {
     ) -> syn::Result<()> {
         match self {
             TE::Ident(ident, ..) => out.append_identfrag_toks(&ident)?,
-            TE::LitStr(lit) => out.append_syn_litstr(&lit),
+            TE::LitStr(lit) => out.append_syn_litstr(&lit, Some(lit.span())),
             TE::Subst(e) => e.expand(ctx, out)?,
             TE::Repeat(e) => e.expand(ctx, out),
             TE::Literal(_, allow_tokens)

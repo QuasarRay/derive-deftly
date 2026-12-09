@@ -1,4 +1,5 @@
 #![allow(clippy::style, clippy::complexity)]
+#![deny(clippy::disallowed_methods)]
 #![doc=include_str!("README.md")]
 //
 // This is the actual proc-macro crate.
@@ -17,19 +18,24 @@ pub(crate) mod utils;
 pub(crate) mod adviseable;
 pub(crate) mod framework;
 pub(crate) mod general_context;
+#[macro_use]
+pub(crate) mod visitor;
 
 // Implementation - specific areas
+#[macro_use]
+pub(crate) mod repeat;
 pub(crate) mod accum;
 pub(crate) mod approx_equal;
 pub(crate) mod boolean;
 pub(crate) mod concat;
 pub(crate) mod dbg_allkw;
 pub(crate) mod expand;
+pub(crate) mod generics;
 pub(crate) mod meta;
 pub(crate) mod modules;
 pub(crate) mod options;
 pub(crate) mod paste;
-pub(crate) mod repeat;
+pub(crate) mod string_template;
 pub(crate) mod syntax;
 
 #[cfg_attr(not(feature = "beta"), path = "beta_disabled.rs")]
@@ -42,7 +48,6 @@ pub(crate) mod derive;
 pub(crate) mod engine;
 pub(crate) mod semver;
 
-pub(crate) mod compat_syn_2;
 pub(crate) mod compat_syn_common;
 
 #[doc=include_str!("HACKING.md")]
@@ -112,7 +117,7 @@ where
     ) -> Result<proc_macro2::TokenStream, syn::Error>,
 {
     let input = proc_macro2::TokenStream::from(input);
-    let output = func(input).unwrap_or_else(|e| e.into_compile_error());
+    let output = func(input).error_into_compile_error_unrecorded();
     proc_macro::TokenStream::from(output)
 }
 
@@ -236,7 +241,11 @@ pub fn derive_deftly_adhoc(
 /// must be in scope at the point where you try to use it
 /// (with `#[derive(Deftly)] #[derive_deftly(MyMacro)]`).
 /// If the template definition is in another module,
-/// you may need to annotate that module with `#[macro_use]`.
+/// or comes after types it's applied to,
+/// you may need to annotate that module with `#[macro_use]`,
+/// add the
+/// [`emit_use_stmt` template option](doc_reference/index.html#eo:beta_deftly),
+/// or add `use` statements(s).
 /// See the
 /// [documentation for `#[derive(Deftly)]`](derive.Deftly.html#scoping-and-ordering-within-the-same-crate).
 ///
@@ -480,7 +489,7 @@ pub fn derive_deftly(
     wrap_macro_func(derive::derive_deftly, input)
 }
 
-/// Define a module with reuseable template definitions (**beta**)
+/// Define a module with reuseable template definitions
 ///
 /// <!-- @dd-navbar macros . -->
 /// <!-- this line automatically maintained by update-navbars --><nav style="text-align: right; margin-bottom: 12px;">[ <em>docs: <a href="index.html">crate top-level</a> | <a href="index.html#overall-toc">overall toc, <strong>macros</strong></a> | <a href="doc_reference/index.html">template etc. reference</a> | <a href="https://diziet.pages.torproject.net/rust-derive-deftly/latest/guide/">guide/tutorial</a></em> ]</nav>
@@ -500,11 +509,6 @@ pub fn derive_deftly(
 /// TEMPLATE_DEFINITIONS may contain *only* `${define ..}` and `${defcond }`.
 /// (So it cannot define derives as-such, but it could contain
 /// the whole *body* of a derive as a `${define}`.)
-///
-/// This feature is [**beta**](doc_changelog/index.html#t:beta).
-/// It requires the `beta` cargo feature
-/// (but **not** any
-/// [`beta_deftly` template option](doc_reference/index.html#eo:beta_deftly)).
 ///
 /// ## Scope and (lack of) namespacing
 ///
@@ -553,9 +557,6 @@ pub fn derive_deftly(
 /// in the *module definition*.  A module which uses beta features
 /// can be imported by a template or module which does not itself
 /// specify `beta_deftly.`
-///
-/// `use` statements do not themselves require specifying `beta_deftly`;
-/// the cargo feature is sufficient.
 ///
 /// ## Module definition macro `derive_deftly_module_MyModule`
 ///

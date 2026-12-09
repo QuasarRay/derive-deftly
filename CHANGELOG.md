@@ -57,7 +57,170 @@ or via the [account request form].
 
 ## Changelog
 
-### 1.7.0
+### 1.15.0 - 2026-11-26
+
+#### Added
+
+ * BETA: `emit_use_stmt` template option.
+
+#### Improved
+
+ * Reference docs: Minor improvements.
+ * Guide: Pin mdbook in CI, but bump it to 0.4.52.
+
+### 1.14.0 - 2026-10-06
+
+#### Breaking changes to beta features
+
+ * BETA: `$gens_collate`, `$gens_nodefs` and `$gens_names` no longer sort
+   types before consts, and sort generics with defaults to the end.
+
+#### Fixed
+
+ * BETA: `$impl` sorts generics correctly, defaulted ones to the end.
+
+#### Improved
+
+ * reference: Improved/fixed documentation for `$gens_...`
+ * changelog: Add two missing BETA: notes.
+
+### 1.13.0 - 2026-09-29
+
+#### Breaking (minor)
+
+ * Check for missing `as` in `$Xmeta` during template parse.
+   Previously this was erroneously accepted if the buggy part of the
+   template was never expanded.  We consider this a bugfix, which
+   probably won't affect anyone, so it's only a minor bump.
+
+##### Breaking changes to beta features
+
+ * BETA: `${Xmeta ... default ...}` now wraps the expansion of the default
+   value with `( )` (or `None`-delimited group), depending on the `as`.
+
+##### Added
+
+ * `${concat }` and string templating (`$"..."` etc.) stabilised.
+ * `$v_explicit_discriminant` and `v_explicit_discriminant` stabilised.
+
+#### Fixed
+
+ * BETA: Fixed `${Xmeta(...) as expr}` with `#[deftly(.. = { block })]`.
+ * Don't report "different scope" re meta when scope is the same.  \#143.
+ * Minor fixes to reference and the Book.
+
+### 1.12.1 - 2026-09-16
+
+#### Improved
+
+ * Relaxed upper dependency for `educe`: allow use of 0.8.
+
+### 1.12.0 - 2026-09-16
+
+##### Breaking changes to beta features
+
+ * BETA: `${Xmeta as expr}` with `#[deftly(value = { .. })]` adds parens:
+   now it expands to `({ .. })` not `{ .. }`, so it's useable everywhere
+   an expression is.  Shouldn't break any non-buggy macros.
+
+### 1.11.5 - 2026-07-27
+
+#### Improved
+
+ * Relaxed upper dependency for `syn`: allow use of syn 3.x, as well as 2.x.
+ * Fixed some minor slips in the changelog entry for 1.11.4.
+
+### 1.11.4 - 2026-07-22
+
+#### Improved
+
+ * BETA: Allow user-defined expansions whose definition is just
+   a string literal `"..."` within `${concat }` and `$"..."`.
+ * BETA: Scan the span argument to `${paste_spanned}` for `$Xmeta`
+   for the purposes of meta recognition error reporting.
+ * Relaxed upper dependency bounds for `educe`.
+
+### 1.11.3 - 2026-06-09
+
+#### Added
+
+ * BETA: `$impl`
+ * BETA: `${gens_collate }`, `${gens_nodefs}`, `${gens_names}`
+
+#### Changed
+
+ * BETA: semver policy: beta additions are now just a patch bump.
+
+#### Improved
+
+ * Minor docs improvements.
+
+### 1.11.2 - 2026-05-18
+
+#### Improved
+
+ * Relaxed upper dependency bounds for `sha3`.
+ * Somewhat better message for meta attribute value parse error.
+ * Fixed link to Tor's Code of Conduct.
+
+### 1.11.1 - 2026-04-28
+
+#### Improved
+
+ * Reference: Add an xref re `$Xmeta default` precedence considerations.
+ * Reference: fix a minor syntax mistake.
+ * Docs, metadata: Changes to hopefully improve our discoverability.
+
+### 1.11.0 - 2026-04-02
+
+#### Added
+
+ * BETA: `${Xmeta ... quoted rigorous}`
+
+#### Improved
+
+ * BETA: `${Meta ... quoted}` docs and error messages slightly improved.
+ * This `CHANGELOG.md` now has contains the dates of the releases.
+
+### 1.10.0 - 2026-03-24
+
+#### Breaking changes to beta features
+
+ * BETA: `${Xmeta as attrs}` now requires `beta_deftly`, as was documented.
+ * BETA: `${concat }` expansion span now points at the template.
+
+#### Added
+
+ * BETA: `$loop_index`, `$for_loop_count`; `loop_initial`, `loop_final`
+ * BETA: `$loop_exactly_1` assertion.
+ * BETA: `v_is_first`, `f_is_first`
+ * BETA: `$v_explicit_discriminant`, `v_explicit_discriminant`
+ * BETA: `${Xmeta(...) as vis}`
+
+#### Fixed
+
+ * Do not report unused `#[deftly(...)]` meta attributes
+   if expansion failed for other reasons.
+
+#### Improved
+
+ * docs: Improve documentation of `${error }`, especially wrt spans.
+ * docs: Fixed some heading formatting anomalies in the Reference.
+
+### 1.9.0 - 2026-03-20
+
+#### Added
+
+ * BETA: String templates `$"..."` and docstring templates `$///`.
+
+### 1.8.0 - 2026-03-17
+
+#### Added
+
+ * BETA: Unquoted values in `#[deftly]`, when enabled by template.
+ * BETA: `$Xmeta as attrs`
+
+### 1.7.0 - 2026-03-11
 
 #### Added
 
@@ -70,7 +233,7 @@ or via the [account request form].
  * Fixed some compiler warnings etc. seen with recent Nightly Rust.
  * Relaxed upper dependency bounds for `strum` and `toml`.
 
-### 1.6.0
+### 1.6.0 - 2025-12-03
 
 #### Breaking changes to beta features
 
@@ -90,13 +253,13 @@ or via the [account request form].
  * BETA, modules: Correctly adjust the hygiene span of imported definitions.
  * BETA, modules: Correctly adjust the hygiene span of groups and punctuation.
 
-### 1.5.1
+### 1.5.1 - 2025-11-17
 
 #### Improved
 
  * Better error message when `expect` fails and expansion contains `$crate`.
 
-### 1.5.0
+### 1.5.0 - 2025-11-07
 
 #### Breaking changes to beta features
 
@@ -115,7 +278,7 @@ or via the [account request form].
 
  * Minor docs improvements.
 
-### 1.4.0
+### 1.4.0 - 2025-11-05
 
 #### Added
 
@@ -125,7 +288,7 @@ or via the [account request form].
 
  * Minor docs improvements.
 
-### 1.3.0
+### 1.3.0 - 2025-09-01
 
 #### Added
 
@@ -135,7 +298,7 @@ or via the [account request form].
 
  * Minor docs fixes.
 
-### 1.2.0
+### 1.2.0 - 2025-07-09
 
 #### Added
 
@@ -150,19 +313,19 @@ or via the [account request form].
 
  * Tightened lower dependency bound for `heck` from `0.4` to `0.4.1`.
 
-### 1.1.0
+### 1.1.0 - 2025-06-19
 
 #### Added
 
  * BETA: `$findex` and `$vindex`.
 
-### 1.0.1
+### 1.0.1 - 2025-03-03
 
 #### Improved
 
  * Trivial fixes to copyright notice in LICENCE.
 
-### 1.0.0
+### 1.0.0 - 2025-02-11
 
 No breaking changes since 0.14.x.
 
@@ -173,26 +336,26 @@ No breaking changes since 0.14.x.
  * CI: Routine updates for pinned test dependencies.
  * Improvements to internal HACKING.md.
 
-### 0.14.6
+### 0.14.6 - 2025-02-10
 
 #### Improved
 
  * docs: Fixed some version numbers in version-specific xref links.
 
-### 0.14.5
+### 0.14.5 - 2025-02-10
 
 #### Improved
 
  * Improvements to documentation cross-references and linking.
  * Relaxed upper dependency bounds for `strum`.
 
-### 0.14.4
+### 0.14.4 - 2025-02-10
 
 #### Fixed
 
  * Removed ill-nested divs from README.md.
 
-### 0.14.3
+### 0.14.3 - 2025-02-10
 
 #### Added
 
@@ -207,14 +370,14 @@ No breaking changes since 0.14.x.
  * Relaxed upper dependency bounds for `educe`, `itertools`.
  * Internal and testing improvements.
 
-### 0.14.2
+### 0.14.2 - 2024-07-17
 
 #### Improved
 
  * Improvements to the Guide.
  * New "Reporting issues" docs, currently in CHANGELOG.md.
 
-### 0.14.1
+### 0.14.1 - 2024-07-12
 
 #### Fixed
 
@@ -229,7 +392,7 @@ No breaking changes since 0.14.x.
  * Various new `<div>` anchors in the Reference and this changelog.
  * Many internal and testing improvements.
 
-### 0.14.0
+### 0.14.0 - 2024-06-28
 
 #### Breaking
 
@@ -238,7 +401,7 @@ No breaking changes since 0.14.x.
      no longer tolerating `define_derive_deftly! { Template = ... }`.
    - Require `export` to export templates (and drivers),
      no longer tolerating `pub`.
-	 Eg `define_derive_deftly! { export Template: ... }`.
+     Eg `define_derive_deftly! { export Template: ... }`.
    - Remove `pub_template_semver_check!` macro,
      in favour of `template_export_semver_check!`.
 
@@ -257,7 +420,7 @@ No breaking changes since 0.14.x.
    Crates that export templates, and haven't bumped their own semver
    since before derive-deftly 0.12.1, should probably bump semver now.
 
-### 0.13.1
+### 0.13.1 - 2024-06-25
 
 #### Fixed
 
@@ -269,7 +432,7 @@ No breaking changes since 0.14.x.
 
  * Declare `rust-version` in `derive-deftly-macros`'s `Cargo.toml`, too.
 
-### 0.13.0
+### 0.13.0 - 2024-06-23
 
 #### Breaking
 
@@ -297,7 +460,7 @@ No breaking changes since 0.14.x.
  * Improvements and fixes to reference documentation.
  * Many improvements to internals and tests.
 
-### 0.12.1
+### 0.12.1 - 2024-06-14
 
 #### Deprecated
 
@@ -306,7 +469,7 @@ No breaking changes since 0.14.x.
    in favour of `template_export_semver_check!`.
    `pub` etc. are still supported for now, but will be removed soon.
 
-### 0.12.0
+### 0.12.0 - 2024-06-13
 
 #### Breaking
 
@@ -330,7 +493,7 @@ No breaking changes since 0.14.x.
    (Links from out-of-tree may need updating.)
  * Many improvements to the Guide.
 
-### 0.11.0
+### 0.11.0 - 2024-05-17
 
 #### Breaking
 
@@ -377,7 +540,7 @@ The scheme for collating information about meta attributes,
 across multiple template invocations, has been completely changed.
 So the calling convention for the template macro is quite incompatible.
 
-### 0.10.5
+### 0.10.5 - 2024-04-24
 
 #### Breaking (minor)
 
@@ -391,7 +554,7 @@ So the calling convention for the template macro is quite incompatible.
  * Docs clarifications and fixes.
  * Testing fixes and robustness improvements.
 
-### 0.10.4
+### 0.10.4 - 2024-04-15
 
 #### Added
 
@@ -406,7 +569,7 @@ So the calling convention for the template macro is quite incompatible.
  * Documentation updates.
  * Slightly improved an error message.
 
-### 0.10.3
+### 0.10.3 - 2024-04-08
 
 #### Fixed
 
@@ -428,7 +591,7 @@ So the calling convention for the template macro is quite incompatible.
 
  * Improvements to reference docs.
 
-### 0.10.2
+### 0.10.2 - 2024-04-03
 
 #### Fixed
 
@@ -440,7 +603,7 @@ So the calling convention for the template macro is quite incompatible.
  * Use the 2021 edition.  Some minimum dependency requirements
    tightened, but: no MSRV impact.
 
-### 0.10.1
+### 0.10.1 - 2024-03-29
 
 #### Added
 
@@ -451,7 +614,7 @@ So the calling convention for the template macro is quite incompatible.
  * Prettier output from `${dbg_all_keywords}`.
  * Better error messages for unecognised `#[deftly(...)]` attributes.
 
-### 0.10.0
+### 0.10.0 - 2024-03-27
 
 #### Breaking
 
@@ -481,20 +644,20 @@ to the API of a crate which exports templates:
 Exported templates are not compatible due to renaming of the
 internal keyword `$_da_intern_crate` to `$_dd_intern_crate`.
 
-### 0.9.2
+### 0.9.2 - 2024-03-02
 
 #### Improved
 
  * docs: Fixed the README.md cross-reference and stability information.
 
-### 0.9.1
+### 0.9.1 - 2024-03-02
 
 #### Improved
 
  * Documentation and error message fixes, tidying up after renames.
  * Other minor documentation improvements.
 
-### 0.9.0
+### 0.9.0 - 2024-03-02
 
 #### Breaking
 
@@ -505,7 +668,7 @@ internal keyword `$_da_intern_crate` to `$_dd_intern_crate`.
    rather than `#[derive_adhoc(pub)]`.
 
 ```text
-Old name (0.8.x and earlier)	New name (0.9.x and later)
+Old name (0.8.x and earlier)    New name (0.9.x and later)
 
 define_derive_adhoc!            define_derive_deftly!
 
@@ -525,7 +688,11 @@ derive_adhoc!                   derive_deftly_adhoc!
 Updating to `derive-deftly` from `derive-adhoc` is a breaking change
 to the API of a crate which exports templates.
 
-### 0.8.1
+### 0.8.2 .. 0.8.4 (stable branch)
+
+(Not recorded in this changelog)
+
+### 0.8.1 - 2024-01-02
 
 #### Fixed
 
@@ -537,7 +704,7 @@ to the API of a crate which exports templates.
  * Improvements to macro rustdoc documentation.
  * Minor internal improvements.
 
-### 0.8.0
+### 0.8.0 - 2023-12-21
 
 #### Nominally breaking (template export semver)
 
@@ -578,7 +745,7 @@ However, the likelihood of this breaking a working build seems low.
  * Improvements to tests, CI, `HACKING.md`, Cargo lockfile handling.
  * Lockfile (`Cargo.lock`) is now committed to git under that name.
 
-### 0.7.3
+### 0.7.3 - 2023-07-24
 
 #### Added
 
@@ -593,20 +760,20 @@ However, the likelihood of this breaking a working build seems low.
  * `$ttype`, `$tdeftype` and `$vtype` no longer include `::<>` or `<>`
    unless the original toplevel driver definition did.
 
-### 0.7.2
+### 0.7.2 - 2023-07-22
 
 #### Added
 
  * `${Xmeta(...)}` within pasting now defaults to `... as str`,
    so that doesn't need to be specified each time.
 
-### 0.7.1
+### 0.7.1 - 2023-07-20
 
 #### Fixed
 
  * Fix reference documentation examples for `$Xattr`.
 
-### 0.7.0
+### 0.7.0 - 2023-07-15
 
 #### Breaking
 
@@ -626,7 +793,7 @@ However, the likelihood of this breaking a working build seems low.
  * Fixed bugs relating to pasting of keywords and raw identifiers.
  * docs: Fixed minor bugs in the reference.
 
-### 0.6.1
+### 0.6.1 - 2023-07-07
 
 #### Fixed
 
@@ -637,7 +804,7 @@ However, the likelihood of this breaking a working build seems low.
  * Change dollar-escaping pseudo-keyword to `$orig_dollar`.
    (Internal change; should not have any user-visible effect.)
 
-### 0.6.0
+### 0.6.0 - 2023-07-06
 
 #### Breaking
 
@@ -667,7 +834,7 @@ However, the likelihood of this breaking a working build seems low.
  * docs: Reference: example snippets: now tested, and many added.
  * docs: Introduction: now has a Table of Contents.
 
-### 0.5.0
+### 0.5.0 - 2023-06-18
 
 #### Breaking
 
@@ -680,7 +847,7 @@ However, the likelihood of this breaking a working build seems low.
 
  * Documentation: tidying and a few more examples.
 
-### 0.4.0
+### 0.4.0 - 2023-06-05
 
 #### Breaking
 
@@ -705,7 +872,7 @@ However, the likelihood of this breaking a working build seems low.
  * internal: CI tests improved and extended
  * internal: cleanups, and internal docs improved.
 
-### 0.3.0
+### 0.3.0 - 2023-04-27
 
 #### Breaking
 
@@ -738,7 +905,7 @@ However, the likelihood of this breaking a working build seems low.
  * tests: Improved CI checks on documentation, TODOs, etc.
  * internal: new HACKING.md file for helping develop derive-adhoc.
 
-### 0.2.2
+### 0.2.2 - 2023-03-05
 
 #### Fixed (future compatibility)
 
@@ -752,7 +919,7 @@ However, the likelihood of this breaking a working build seems low.
    with mixed derive-adhoc versions.  #10.
  * Compatibility with derive-adhoc 0.2.0 tested in CI.
 
-### 0.2.1
+### 0.2.1 - 2023-03-02
 
 #### Fixed
 
@@ -763,7 +930,7 @@ However, the likelihood of this breaking a working build seems low.
 
  * docs: Much expanded tutorial (still a work in progress)
 
-### 0.2.0
+### 0.2.0 - 2023-02-21
 
 #### Breaking
 
@@ -807,13 +974,13 @@ However, the likelihood of this breaking a working build seems low.
  * Many other minor improvements
  * New tests/examples
 
-### 0.1.0
+### 0.1.0 - 2023-02-02
 
  * First publicly advertised release.
    Much important documentation and
    many important features still missing.
 
-### 0.0.1
+### 0.0.1 - 2022-07-01
 
  * Initial release to crates.io, not widely advertised.
 
@@ -877,6 +1044,9 @@ So you should pin your derive-deftly minor version:
 // Cargo.toml
 derive-deftly = { version = "~1.0.0", features = ["full", "beta"] }
 ```
+
+When beta features are added or improved,
+we'll only bump the patchlevel.
 
 The `beta` cargo feature may imply a higher MSRV.
 

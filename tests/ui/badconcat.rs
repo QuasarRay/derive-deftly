@@ -60,4 +60,18 @@ derive_deftly_adhoc! {
     ${define BARE_KEBAB { ${kebab_case $tname} }}
 }
 
+derive_deftly_adhoc! {
+    DataType beta_deftly:
+
+    ${error message=${concat $tname " is not used for span"}}
+}
+
+derive_deftly_adhoc! {
+    DataType beta_deftly:
+
+    ${define JUST_STRING "just string"}
+
+    const $<bad_ident_ $JUST_STRING>: () = ();
+}
+
 fn main() {}

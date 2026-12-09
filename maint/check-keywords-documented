@@ -144,6 +144,7 @@ sub grok_dbg_allkw () {
 	} else {
 	    next;
 	}
+	s/\s+\@\s+.*\;$//;
 	my $name_re = qr{\#?\w+};
 	die "couldn't grok dbg_allkw macro invocation ($dollar_re) $_ ?" unless
    m/^\ * \w+\! \ * \{ \ * c, \ * $dollar_re    ($name_re)    \ * \}$/x ||
@@ -425,11 +426,22 @@ __DATA__
 # with its own combined SubstDetails variant
 ve	changecase
 
+# `$"..."` and `$#[doc ]` has two variants, and its own section
+# in the reference, but our parsing script can't grok it.
+ve	stringtemplate
+ve	doctemplate
+
+# Dumped twice
+veddE	impl
+
 # These are combined SD variants
 dDEB	fvis fdefvis tvis
 v	vis
 dDEB	fmeta vmeta tmeta
 v	xmeta
+# Combined SD variants, NotInBool is nested, not dumped
+E	gens_collate gens_nodefs gens_names
+ve	genscollate
 
 # Doc has both ${for fields ...} and ${for variants ...}, so E is repeated
 veEE	for

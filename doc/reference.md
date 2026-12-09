@@ -15,12 +15,15 @@
       * [`$fvis`, `$tvis`, `$fdefvis` -- visibility](#fvis-tvis-fdefvis--visibility)
       * [`$vpat`, `$fpatname` -- pattern matching and value deconstruction](#vpat-fpatname--pattern-matching-and-value-deconstruction)
       * [`$ftype`, `$vtype`, `$ttype`, `$tdeftype` -- types](#ftype-vtype-ttype-tdeftype--types)
+      * [`$impl` -- shorthand for impl blocks (**beta**)](#impl--shorthand-for-impl-blocks-beta)
       * [`$tgens`, `$tgnames`, `$twheres`, `$tdefgens` -- generics](#tgens-tgnames-twheres-tdefgens--generics)
+      * [`${gens_collate ..}`, `${gens_nodefs ...}`, `${gens_names ..}` -- collate and redact arbitrary generics (**beta**)](#gens_collate--gens_nodefs--gens_names---collate-and-redact-arbitrary-generics-beta)
       * [`${tmeta(...)}` `${vmeta(...)}` `${fmeta(...)}` -- `#[deftly]` attributes](#tmeta-vmeta-fmeta--deftly-attributes)
       * [`${fattrs ...}` `${vattrs ...}` `${tattrs ...}` -- other attributes](#fattrs--vattrs--tattrs---other-attributes)
       * [`$findex` `$vindex` -- field/variant numerical index](#findex-vindex--fieldvariant-numerical-index)
       * [`${paste ...}`, `$<...>`, `${paste_spanned}` -- identifier pasting](#paste---paste_spanned--identifier-pasting)
-      * [`${concat ...}` - string literal concatenation (**beta**)](#concat----string-literal-concatenation-beta)
+      * [`${concat ...}` - string literal concatenation](#concat----string-literal-concatenation)
+      * [`$"..."`, `$///...` - string and documentation templating](#----string-and-documentation-templating)
       * [`${CASE_CHANGE ...}` -- case changing](#case_change---case-changing)
       * [`${when CONDITION}` -- filtering out repetitions by a predicate](#when-condition--filtering-out-repetitions-by-a-predicate)
       * [`${if COND1 { ... } else if COND2 { ... } else { ... }}` -- conditional](#if-cond1----else-if-cond2----else-----conditional)
@@ -29,6 +32,8 @@
       * [`$crate` -- root of template crate](#crate--root-of-template-crate)
       * [`$tdefkwd` -- keyword introducing the new data structure](#tdefkwd--keyword-introducing-the-new-data-structure)
       * [`$tdefvariants`, `$vdefbody`, `$fdefine` -- tools for defining types](#tdefvariants-vdefbody-fdefine--tools-for-defining-types)
+      * [`$loop_index`, `$for_loop_count`, `${loop_exactly_1 ...}` -- repetition information (**beta**)](#loop_index-for_loop_count-loop_exactly_1---repetition-information-beta)
+      * [`${v_explicit_discriminant ..}` -- Explicitly specified enum discriminant](#v_explicit_discriminant---explicitly-specified-enum-discriminant)
       * [`${ignore ..}` -- Expand but then discard](#ignore---expand-but-then-discard)
       * [`${dbg ..}`, `$dbg_all_keywords` -- Debugging output](#dbg--dbg_all_keywords--debugging-output)
       * [`${define ...}`, `${defcond ...}` -- user-defined expansions and conditions](#define--defcond---user-defined-expansions-and-conditions)
@@ -36,9 +41,12 @@
    * [Conditions](#conditions)
       * [`fvis`, `tvis`, `fdefvis` -- test for public visibility](#fvis-tvis-fdefvis--test-for-public-visibility)
       * [`fmeta(NAME)`, `vmeta(NAME)`, `tmeta(NAME)` -- `#[deftly]` attributes](#fmetaname-vmetaname-tmetaname--deftly-attributes)
+      * [`v_is_first`, `f_is_first` -- is this the first variant/field? (**beta**)](#v_is_first-f_is_first--is-this-the-first-variantfield-beta)
       * [`is_struct`, `is_enum`, `is_union`](#is_struct-is_enum-is_union)
       * [`v_is_unit`, `v_is_tuple`, `v_is_named`](#v_is_unit-v_is_tuple-v_is_named)
       * [`tgens`](#tgens)
+      * [`loop_initial`, `loop_final` -- repetition information (**beta**)](#loop_initial-loop_final--repetition-information-beta)
+      * [`v_explicit_discriminant` -- enum discriminant explicitly specified?](#v_explicit_discriminant--enum-discriminant-explicitly-specified)
       * [`is_empty(..)`, `approx_equal(ARG1, ARG2)` -- equality comparison (token comparison)](#is_empty-approx_equalarg1-arg2--equality-comparison-token-comparison)
       * [`false`, `true`, `not(CONDITION)`, `any(COND1,COND2,...)`, `all(COND1,COND2,...)` -- boolean logic](#false-true-notcondition-anycond1cond2-allcond1cond2--boolean-logic)
       * [`dbg(...)` -- Debug dump of condition value](#dbg--debug-dump-of-condition-value)
@@ -47,7 +55,8 @@
       * [`expect items`, `expect expr` -- syntax check the expansion](#expect-items-expect-expr--syntax-check-the-expansion)
       * [`for struct`, `for enum`, `for union` -- Insist on a particular driver kind](#for-struct-for-enum-for-union--insist-on-a-particular-driver-kind)
       * [`dbg` -- Print the expansion to stderr, for debugging](#dbg--print-the-expansion-to-stderr-for-debugging)
-      * [`meta_quoted strip`, `meta_quoted retain` -- control (de)quoting of attribute values ([**beta**])](#meta_quoted-strip-meta_quoted-retain--control-dequoting-of-attribute-values-beta)
+      * [`meta_quoted` -- control (de)quoting of attribute values (**beta**)](#meta_quoted--control-dequoting-of-attribute-values-beta)
+      * [`emit_use_stmt` -- Emit a `use` statement to help with scoping and ordering (**beta**)](#emit_use_stmt--emit-a-use-statement-to-help-with-scoping-and-ordering-beta)
       * [`beta_deftly` -- Enable unstable template features](#beta_deftly--enable-unstable-template-features)
       * [Expansion options example](#expansion-options-example)
    * [Precedence considerations](#precedence-considerations)
@@ -198,6 +207,45 @@ For [example enum `Enum`](#structs-used-in-examples):
  * `$($vname,)`: `UnitVariant, TupleVariant, NamedVariant,`
  * `$($fname)`: `0 field field_b field_e field_o`
  * `${for fields { hello }}`: `hello hello hello hello`
+
+<div id="t:repetition-info">
+
+#### Using information about repetitions (**beta**)
+
+</div>
+
+**[`loop_initial`](#c:loop_initial)**,
+**[`loop_final`](#c:loop_final)**,
+**[`$loop_exactly_1`](#x:loop_exactly_1)**
+and
+**[`$loop_index`](#x:loop_index)**
+provide information about which repetition this is.
+
+All of these count only iterations that are
+selected by relevant [`${when }`](#x:when) clauses.
+(Consequently, they are not allowed inside `${when }`.)
+
+These always refer to the innermost repetition.
+(Dynamic scoping means that it is not possible
+to refer to information about outer repetitions,
+even by use of `${define }`.)
+
+The actual variant or field position, disregarding `${when }`,
+can be obtained via
+[`v_is_first`](#c:v_is_first),
+[`f_is_first`](#c:f_is_first),
+[`$vindex`](#x:vindex),
+and
+[`$findex`](#x:findex),
+
+**[`for_loop_count`](#x:for_loop_count)**
+counts how many repetitions a `for` would contain.
+
+When a repetition over fields implicitly repeats over variants too,
+that is a single repetition over all fields,
+for the purposes of `loop_...` and `for_loop_count`.
+
+These features are available only in [**beta**].
 
 ## Expansions
 
@@ -397,6 +445,81 @@ They use derive-deftly's usual
    for enum variant:
    `EnumReference::RefTupleVariant::<'a, 'l, T, C>`
 
+<div id="x:impl">
+
+### `$impl` -- shorthand for impl blocks (**beta**)
+
+</div>
+
+  * **`$impl`**
+   is short for `impl<$tgens> $ttype where $wheres`.
+  * **`${impl TRAIT}`**
+   is short for `impl<$tgens> TRAIT for $ttype where $wheres`.
+ * **`${impl [<GENERICS>] TRAIT [for TYPE] [where WHERES]}`**
+   allows each the output pieces to be separately overridden.
+
+An `$impl` expands to one of the following:
+
+ * `impl<GENERICS> TYPE where WHERES`
+ * `impl<GENERICS> TRAIT for TYPE where WHERES`
+
+The usual usage is `${impl ...} { ITEMS }`.
+
+The overrideable elements are:
+
+ * **`<GENERICS>`**:
+   Generic bindings.
+   The default is `$tgens`.
+   `GENERICS` is processed as if by [`$gens_nodefs`](#x:gens_nodefs).
+
+ * **`TRAIT`**:
+   Trait to implement.
+   The default is to make inherent impls (no output `for` clause).
+
+ * **`for TYPE`**:
+   Type to implement for.
+   The default is [`$ttype`](#x:ttype).
+
+ * **`where WHERES`**:
+   Any `where` clauses.  The default is [`$twheres`](#x:twheres).
+   (The expansion of `$impl` always contains the actual `where` keyword.)
+
+Note that unlike normal `impl` syntax,
+`for` inside `${impl }` *introduces the self type to implement for*,
+rather than retrospectively indicating
+that the preceding path was a trait.
+So `${impl Trait} {..}`, unlike (inherent) `impl Type {..}`.
+
+Each of the input pieces `GENERICS`, `TRAIT`, `TYPE` and `WHERES`
+is a template which is expanded,
+and then placed in the appropriate part of the resulting `$impl`.
+`GENERICS` is terminated by the closing `>`.
+`TRAIT`, `TYPE` and `WHERES` are terminated by the `for` and `where` keywords,
+and may not contain other unbracketed keywords except
+`self` `super` `crate` `dyn` `fn` `mut` `Self`.
+
+Available only in [**beta**].
+
+#### Examples
+
+##### For `SimpleUnit`
+
+<!--##examples-for `SimpleUnit`##-->
+
+ * `$impl`: `impl<> SimpleUnit where`
+ * `${impl Trait}`: `impl<> Trait for SimpleUnit where`
+ * `${impl for Type}`: `impl<> Type where`
+
+##### For `Struct`
+
+<!--##examples-for `Struct`##-->
+
+ * `$impl`: `impl<'a, 'l: 'a, T: Display, const C: usize> Struct<'a, 'l, T, C> where T: 'l, T: TryInto<u8>,`
+ * `${impl AssertUnwindSafe} {}`: `impl<'a, 'l: 'a, T: Display, const C: usize> AssertUnwindSafe for Struct<'a, 'l, T, C> where T:  'l, T: TryInto<u8>, {}`
+ * `${impl for Type}`: `impl<'a, 'l: 'a, T: Display, const C: usize> Type where T: 'l, T: TryInto<u8>,`
+ * `${impl where}`: `impl<'a, 'l: 'a, T: Display, const C: usize> Struct<'a, 'l, T, C> where`
+ * `${impl<> Trait for Type where}`: `impl<> Trait for Type where`
+
 <div id="x:tdefgens">
 <div id="x:tgens">
 <div id="x:tgnames">
@@ -414,8 +537,8 @@ in various forms.
 
    * **`$tgens`**:
      The generic arguments, with bounds
-	 (and the types of const generics)
-	 but without defaults.
+     (and the types of const generics)
+     but without defaults.
      Suitable for use when starting an `impl`.
 
    * **`$tgnames`**:
@@ -443,6 +566,83 @@ so for full support of generic types the template must expand both.
  * `$twheres`: `T: 'l, T: TryInto<u8>,`
  * `$tdefgens`: `'a, 'l: 'a, T: Display = usize, const C: usize = 1,`
 
+<div id="x:gens_collate">
+<div id="x:gens_names">
+<div id="x:gens_nodefs">
+
+### `${gens_collate ..}`, `${gens_nodefs ...}`, `${gens_names ..}` -- collate and redact arbitrary generics (**beta**)
+
+</div>
+</div>
+</div>
+
+ * **`${gens_FILTER GENERICS...]}`**
+
+Each of these expansion keywords:
+ - expands the content (into tokens);
+ - parses the result as a series of generic parameters
+   (tolerating empty items, ie consecutive commas);
+ - collates all of the parameters into the proper order:
+   lifetimes, types/consts without defaults,
+   and finally types/consts with defaults;
+ - possibly redacts each of those parameters,
+   selecting only part of each one.
+
+Collation is needed to add generic parameters to existing generic lists,
+since simply appending or prepending doesn't always work.
+Redaction is needed for proper use of generics in every syntactic context.
+
+ * **`${gens_collate ..}`**: Just collates:
+   each generic parameter is reproduced in its entirety.
+   Like `$tdefgens`.
+   Suitable for defining a new derived type.
+
+ * **`${gens_nodefs ..}`**:
+   Filters out defaults.
+   Like `$tgens`.
+   Suitable for binding parameters, e.g. when starting an `impl`.
+
+ * **`${gens_names ..}`**:
+   Only the names.
+   Like `$tgnames`.
+   Suitable for referring to already-bound parameters.
+
+The expansion always ends in a comma, if it's not empty.
+
+Available only in [**beta**].
+
+#### Ordering considerations
+
+It is important that the same set of generics is written in the same order,
+everywhere in a template.  Otherwise the template can have latent bugs
+which trigger depending on the input generics.  Use `${define }`.
+
+Generics with defaults are always sorted after generics without defaults;
+but you would usually prefer your derived code's generic ordering
+not to depend on whether the driver's generics happen to provide defaults.
+Therefore, when defining items with a superset of the driver's generics,
+put your non-ddefaulted generic types/consts before the input generics
+(`$tdefgens`, or `${Xmeta..}`),
+and your defaulted types/consts after.
+
+(This is not relevant if you just use `$impl`, since
+any permissible ordering of generics on a Rust `impl` is equivalent.)
+
+#### Examples
+
+ * `${gens_collate 'a: 'b, A: B = (), const C: i32 = 0}`: `'a: 'b, A: B = (), const C: i32 = 0,`
+ * `${gens_nodefs 'a: 'b, A: B = (), const C: i32 = 0}`: `'a: 'b, A: B, const C: i32,`
+ * `${gens_names 'a: 'b, A: B = (), const C: i32 = 0}`: `'a, A, C,`
+ * `${gens_collate 'a, const C: i32 = 0, D = (), 'b, const A: i32, B}`: `'a, 'b, const A: i32, B, const C: i32 = 0, D = (),`
+ * `${gens_collate $tgens}` for `SimpleUnit`: `/*empty*/`
+
+##### More complex examples, involving example `Struct`
+
+ * `${gens_nodefs $tdefgens, CorrectlyInserted}`: `'a, 'l: 'a, CorrectlyInserted, T: Display, const C: usize,`
+ * `${gens_collate 'pre: 'bound, Pre: Bound = (), const PRE: i32 = 2, $tdefgens 'post: 'bound, Post: Bound = (), const POST: i32 = 3}`: `'pre: 'bound, 'a, 'l: 'a, 'post: 'bound, Pre: Bound = (), const PRE: i32 = 2, T: Display = usize, const C: usize = 1, Post: Bound = (), const POST: i32 = 3,`
+ * `${gens_nodefs 'pre: 'bound, Pre: Bound = (), const PRE: i32 = 2, $tdefgens 'post: 'bound, Post: Bound = (), const POST: i32 = 3}`: `'pre: 'bound, 'a, 'l: 'a, 'post: 'bound, Pre: Bound, const PRE: i32, T: Display, const C: usize, Post: Bound, const POST: i32,`
+ * `${gens_names 'pre: 'bound, Pre: Bound = (), const PRE: i32 = 2, $tdefgens 'post: 'bound, Post: Bound = (), const POST: i32 = 3}`: `'pre, 'a, 'l, 'post, Pre, PRE, T, C, Post, POST,`
+
 <div id="x:fmeta">
 <div id="x:tmeta">
 <div id="x:vmeta">
@@ -465,7 +665,7 @@ Accesses macro parameters passed via `#[deftly(...)]` attributes.
    * **`NAME = VALUE`**: Rust code (nonempty),
      terminated by the next comma, or closing `)`.
      Angle brackets `< >` and equals `=` are only allowed in `VALUE`
-	 inside `( )` or `{ }`, to avoid ambiguity.
+     inside `( )` or `{ }`, to avoid ambiguity.
      (**beta**)
    * **`NAME = "VALUE"`**: a string literal, which is re-parsed as Rust code
      (unless otherwise stated, below).
@@ -523,13 +723,17 @@ Accesses macro parameters passed via `#[deftly(...)]` attributes.
       When expanded, it is surrounded with `( )`
       to ensure correct precedence.
       With `{ VALUE }`, the surrounding `{ }` are not stripped,
-      and replace the usual `( )`;
+      and appear within the usual `( )`;
       this permits a block expression surrounded by only one pair of `{ }`.
 
     * **`ident`**:
       `VALUE` is parsed as an identifier (or keyword).
       (Within pasting, prefer `as str`, the default;
       `as ident` rejects initial digits, and the empty string.)
+
+    * **`vis`**:
+      `VALUE` is parsed as a visibility,
+      possibly qualified (eg. `pub(in super)`..
 
     * **`attrs`**:
       `VALUE` is treated as a series of meta attributes,
@@ -553,6 +757,7 @@ Accesses macro parameters passed via `#[deftly(...)]` attributes.
       Unlike the other `${Xmeta as ...}` expansions,
       it is not an error for the the driver to supply zero, or several,
       matching `#[deftly]` meta values.
+      `default` is not supported.
 
       Available only in [**beta**].
 
@@ -574,16 +779,21 @@ Accesses macro parameters passed via `#[deftly(...)]` attributes.
  * **`${Xmeta(...) .. , default DEFAULT}`** ([**beta**]):
    If there is no `VALUE` expands
    the [positional argument] `DEFAULT` instead.
-   NB: in this case the expansions of `DEFAULT` is used as is:
-   *not* affected by any `as ..` clause;
-   *not* surrounded with additional `( )` (for `as expr`),
-   nor any additional [`None`-delimited group](#t:none-delimiters).
 
- * **`${Xmeta(...) .. , quoted strip | quoted retain}`** ([**beta**]):
+   With `as expr`, the expansion of `DEFAULT` will be surrounded by `( )`.
+   With `as ty` and `as path` a `None`-delimited group is added
+   (except within pasting or string concatenation).
+   (See [Precedence considerations](#precedence-considerations).)
+
+   But apart from that, is is just as if contents of `DEFAULT`
+   were written directly instead of inside the `$Xmeta`.
+   The `DEFAULT` is not syntax-checked against the `as`,
+
+ * **`${Xmeta(...) .. , quoted strip | quoted rigorous | quoted retain}`** ([**beta**]):
 
    Specifies how to handle `NAME = "..."` in a `#[deftly]`:
 
-   * **Neither `quoted strip` nor `quoted retain`** specified:
+   * **No `quoted`** specified:
 
      Only `NAME = "VALUE"` is supported.
      The quotes are always stripped and the content re-parsed as Rust code.
@@ -595,7 +805,24 @@ Accesses macro parameters passed via `#[deftly(...)]` attributes.
      If `NAME = "VALUE"` is specified, the quotes are stripped,
      and the content is reparsed as Rust code.
 
-     This will become the default in future.
+     This will probably become the default in future.
+
+   * **`quoted rigorous`**:
+
+     For `as expr`,
+     `NAME = "VALUE"` is forbidden,
+     because it's ambiguous.
+
+     This can be helpful for transition to unquoted attribute values,
+     if expression(s) of string type are (possibly) expected, since
+     existing attributes would be silently misinterpreted by `quoted strip`.
+
+     With `SYNTYPE`s other than `as expr`
+     the quotes are always stripped and the contents reparsed.
+
+     This may become the recommended mode for new templates,
+     and should typically be set via the
+     [`meta_quoted`](#eo:meta_quoted) template option.
 
    * **`quoted retain`**:
 
@@ -663,7 +890,10 @@ These checks are disabled by `#[derive_deftly_adhoc]`.
 #### Examples
 
  * `${tmeta(simple) as ty}`: `« String »`
- * `${tmeta(missing) as ty, default String}`: `String`
+ * `${tmeta(missing) as ty, default String}`: `« String »`
+ * `$<${tmeta(missing) as ty, default String}>`: `String`
+ * `${tmeta(missing) as expr, default 42}`: `(42)`
+ * `${tmeta(missing) as expr, default { 42 }}`: `(42)`
  * `${tmeta(simple) as path}`: `« String »`
  * `${tmeta(simple) as str}`: `"String"`
  * `${tmeta(simple) as token_stream}`: `String`
@@ -671,12 +901,25 @@ These checks are disabled by `#[derive_deftly_adhoc]`.
  * `${tmeta(gentype) as str}`: `"Vec<i32>"`
  * `${tmeta(gentype) as token_stream}`: `Vec<i32>`
  * `${vmeta(value) as ident}`: `unit_toplevel`, `enum_variant`
+ * `${tmeta(some_vis) as vis}`: `pub(crate)`
  * `${fmeta(nested(inner)) as expr}` for `field` in `Struct`: `(42)`
+ * `${fmeta(nested(inner)) as expr, quoted rigorous}` for `field` in `Struct`: rejected, ``string literal attribute value is ambiguous``
+ * `${fmeta(nested(inner)) as expr, quoted retain}` for `field` in `Struct`: `("42")`
  * `${vmeta(items) as items}` for `TupleVariant`: `type T = i32; const K: T = 7;`
  * `${vmeta(items) as token_stream}` for `TupleVariant`: `type T = i32; const K: T = 7;`
  * `${tmeta(items_quoted) as items}` for `Struct`: `type T = i8;`
  * `${tmeta(items_quoted) as token_stream}` for `Struct`: `type T = i8;`
- * `${fmeta(nested)}`: rejected, ``expected a leaf node, found a list with sub-attributes``
+ * `${fmeta(nested) as token_stream}`: rejected, ``expected a leaf node, found a list with sub-attributes``
+
+#### Examples of `as attrs` value handing
+
+<!--##examples-ignore##-->
+In `Enum::NamedVariant`:
+
+ * `${fmeta(same_attrs) as attrs}` for `field`: `#[some] #[other(y)]`
+ * `${fmeta(same_attrs) as attrs}` for `field_b`: `#[some] #[other(y)]`
+ * `${fmeta(same_attrs) as attrs}` for `field_e`: `#[some] #[other(y)]`
+ * `${fmeta(exciting_attrs) as attrs}`: `#[with = funny::<A,B>::syntax]`
 
 #### Examples involving pasting
 
@@ -765,6 +1008,9 @@ The numerical index of the field or variant, starting at 0.
 
 Can be used as a number, or a tuple field name.
 
+Counts all fields/variants, including ones filtered out by `${when }`,
+unlike [`$loop_index`](#x:loop_index).
+
 #### Examples
 
  * `$findex`: `0`, `1`, ..
@@ -826,7 +1072,7 @@ Available only in [**beta**].
 
 <div id="x:concat">
 
-### `${concat ...}` - string literal concatenation (**beta**)
+### `${concat ...}` - string literal concatenation
 
 </div>
 
@@ -861,8 +1107,6 @@ and `${concat }` itself.
 `${concat }` does the jobs of `std::concat!` and `std::stringify!`
 but can be used in more places and is more convenient.
 
-This feature is available only in [**beta**].
-
 #### Examples
 
  * `${concat "first" "second"}`: `"firstsecond"`
@@ -873,6 +1117,59 @@ This feature is available only in [**beta**].
  * `${concat $<Prefix $ftype>}`: `"<T as TryInto::<u8>>::PrefixError"`
  * `${concat ${snake_case $vname}}`: `"named_variant"`
  * `${concat $<r#raw_ident>}`: `"raw_ident"`
+
+<div id="string-template">
+
+### `$"..."`, `$///...` - string and documentation templating
+
+</div>
+
+`$"..."` expands to a new string literal, processing
+`$`-expansions within the input string.
+
+`$///...` is treated by Rust as `$#[doc = "..."]`
+which derive-deftly expands to a `#[doc = "..."]` attribute,
+processing `$`-expansions within the input doc string.
+
+This is a convenience syntax for `${concat }`.
+The leading `$` (or `doc =`) is followed by a (possbily raw) string literal.
+The input string literal may contain:
+
+ * Literal text.
+ * Expansions in the forms
+   `$keyword`, `${keyword ...}`, and `$<...>`.
+   The inner `...` are always lexed as Rust tokens,
+   and handled the same way as inside `${concat }`.
+ * Doubled dollars `$$` to specify a single dollar `$`.
+
+However, `"`, `'` and ``\`` are completely forbidden within any `$` expansion
+even within brackets, and there is no quoting facility.
+Control structures like `$( )`, `${for }` and `${if }` are also forbidden
+(i.e. re-entering the `$"..."` lexical/parsing context
+from within an expansion in the `$"..."` is not supported).
+
+Instead:
+put the `$"..."` within a `${concat }`,
+end the `$"..."` before the forbidden part,
+and restart it afterwards;
+or
+put the forbidden template elements
+into a user-defined expansion whose body is precisely `${concat }`,
+and reference that from within the `$"..."` or `$///`.
+
+#### Examples
+
+ * `$"type is $ttype."`: `"type is Unit::<C>."`
+ * `$"got $<Alt $ttype> from pasting."`: `"got AltUnit::<C> from pasting."`
+ * `$"meta is ${tmeta(simple) as str}."`: `"meta is String."`
+ * ``$/// doc for `$ttype`.``: ``#[doc = " doc for `Unit::<C>`."]``
+
+#### Examples, working with forbidden content
+
+ * `$"for $tname, ${if tmeta(simple) { y }}?"`: error, ``control structures are not allowed in string templates``
+ * `$r#"for $tname, ${concat ${if tmeta(simple) { "y" }}}?"#`: error, ``nested strings, characters/lifetimes, and backslashes are not allowed``
+ * `${concat $"for $tname, " ${if tmeta(simple) { "y" }} $"."}`: `"for Unit, y."`
+ * `${define Y ${concat ${if tmeta(simple) { "y" }}}} $"for $tname, $Y."`: `"for Unit, y."`
 
 ### `${CASE_CHANGE ...}` -- case changing
 
@@ -1050,6 +1347,78 @@ pub enum EnumCopy<'a, 'l: 'a, T: Display = usize, const C: usize = 1,> {
 # "##;
 ```
 
+<div id="x:for_loop_count">
+<div id="x:loop_exactly_1">
+<div id="x:loop_index">
+
+### `$loop_index`, `$for_loop_count`, `${loop_exactly_1 ...}` -- repetition information (**beta**)
+
+</div>
+</div>
+</div>
+
+ * **`$loop_index`** is the index of this repetition, starting at zero.
+ * **`${for_loop_count fields COND}`** and
+   **`${for_loop_count variants COND}`**
+   count how many fields, or variants, would match condition `COND`.
+
+`loop_index` counts only repetitions
+selected by relevant [`${when }`](#x:when) clauses --
+unlike [`$vindex`](#x:vindex) and [`$findex`](#x:findex).
+See above for
+[full information](#t:repetition).
+
+Can be used as a number, or a tuple field name.
+
+ * **`${loop_exactly_1 ..}`** throws a compile error
+   unless this loop has exactly one repetition.
+
+   `${loop_exactly_1 }` is checked if (and only if)
+   the surrounding loop is expanded;
+   so it is a supplement to the loop itself,
+   not content that is expanded for each iteration.
+
+   `${loop_exactly_1 }` must appear with `${when }`, before other content.
+   The relative ordering of `${loop_exactly_1 }` and `${when }` has no effect.
+
+   The syntax is exactly as for [`${error }`](#x:error).
+
+All these features are available only in [**beta**].
+
+#### Examples
+
+ * `$( ${when not(fmeta(same_attrs))} $loop_index = $fname; )` for `Enum`: `0 = 0; 1 = field_o;`
+ * `${for_loop_count fields not(fmeta(same_attrs))}` for `Enum`: `2`
+ * `$( ${loop_exactly_1 "too few"} $fname )` for `Unit`: error, ``too few (in this data structure)``
+ * `$( ${loop_exactly_1 "too many"} $fname )` for `Struct`: error, ``too many (first: in this field)``
+ * `$( ${loop_exactly_1 "just right"} $fname )` for `Tuple`: `0`
+
+<div id="x:v_explicit_discriminant">
+
+### `${v_explicit_discriminant ..}` -- Explicitly specified enum discriminant
+
+</div>
+
+**`$v_explicit_discriminant`**
+expands to the enum discriminant explicitly explicit with
+the Rust `Variant = DISCRIMINANT` syntax.
+
+**Minority feature**: avoid using this feature unless you have to.
+If not every variant has an explicit discriminant,
+it can't reliably give you the actual discriminant value.
+Usually it is better to use `Enum::Variant as _`, or perhaps
+`strum::EnumDiscriminants`.
+
+If no discriminant was explicitly specified, it is an error.
+
+The expression is enclosed in `( )` to avoid precedence problems.
+
+#### Examples
+
+ * `$v_explicit_discriminant` for `UnitVariant`: `(2)`
+ * `$v_explicit_discriminant` for `TupleVariant`: error, ``enum variant does not have explicit discriminant``
+ * `$v_explicit_discriminant` for `Struct`: error, ``not an enum, so no explicit discriminant``
+
 <div id="x:ignore">
 
 ### `${ignore ..}` -- Expand but then discard
@@ -1167,11 +1536,13 @@ and expand it later when they are.)
 
 `${NAME}` may only be used
 inside pasting and case changing
-if `BODY` was precisely an invocation of `${paste }` or `$<...>`.
+if `BODY` was precisely an invocation of `${paste }`/`$<...>`.
 
 `${NAME}` may only be used
-inside `${concat ...}`
-if `BODY` was precisely an invocation of `${concat }`, `${paste }` or `$<...>`.
+inside `${concat ...}`/`$"..."`
+if `BODY` was precisely an invocation of `${concat }`/`$"..."`,
+`${paste }`/`$<...>`,
+or a string literal.
 
 You can define an expansion and a condition with the same name;
 they won't interfere.
@@ -1226,7 +1597,6 @@ const ALL_STRUCT_FIELDS: StructFields = {
 
  * `${error "message"}`: equivalent to `${error message="message"}`.
  * `${error message=MESSAGE [span=SPAN]}`,
-   ([**beta**]),
    using the usual
 [syntax for named arguments](#named-and-positional-template-arguments-to-expansions-and-conditions).
 
@@ -1240,15 +1610,20 @@ which, like any Rust macro, is permitted only in certain syntactic contexts).
 
 #### Spans (locations at which the error is reported)
 
-`SPAN` specifies the principal location of the error.
-
 derive-deftly will also always produce a copy of the error
 pointing at the specific driver, variant, and field,
 in the context of which this `${error }` was expanded,
 so use of `span=SPAN` is not normally necessary.
 
-To report error which was caused by the interaction of multiple inputs,
-write `${error }` several times.
+It will also produce a copy of the error pointing at the error string,
+in the actual template, if it can.
+(When the template is imported from another crate, this isn't possible.)
+
+If `SPAN` is specified, it indicates the principal location of the error,
+which will be reported first.
+
+To report an error which was caused by the interaction of multiple inputs,
+write `${error }` several times with appropriate `SPAN`s.
 Good practice is to use the same message for each location,
 and distinguish them by appending notes in the form `" (LOCATION)"`.
 
@@ -1330,6 +1705,28 @@ for information about namespacing and handling of unused attributes.
  * `vmeta(value)`: true for `Unit`, and `Enum::UnitVariant`
  * `fmeta(nested)`: true for `field` in `Struct`
 
+<div id="c:f_is_first">
+<div id="c:v_is_first">
+
+### `v_is_first`, `f_is_first` -- is this the first variant/field? (**beta**)
+
+</div>
+</div>
+
+ * `v_is_frist` is true for the first variant.
+ * `f_is_frist` is true for the first field.
+
+Unlike [`loop_initial`](#c:loop_initial),
+these are not influenced by, and can be used within,
+[`${when }`](#x:when).
+
+Available only in [**beta**].
+
+#### Examples
+
+ * `$( ${when f_is_first} $fname )`: `0`, `field`
+ * `$( ${when v_is_first} $vtype )`: `Unit::<C>`, `Tuple::<'a, 'l, T, C>`, `Struct::<'a, 'l, T, C>`, `Enum::UnitVariant::<'a, 'l, T, C>`
+
 <div id="c:is_enum">
 <div id="c:is_struct">
 <div id="c:is_union">
@@ -1388,6 +1785,50 @@ Whether the top-level type has generics.
 #### Examples
 
  * `tgens`: true for `Unit`, `Tuple`, `Struct`, `Enum`
+
+<div id="c:loop_final">
+<div id="c:loop_initial">
+
+### `loop_initial`, `loop_final` -- repetition information (**beta**)
+
+</div>
+</div>
+
+ * **`loop_initial`** is true for first iteration of this repetition.
+ * **`loop_final`** is true for the final iteration of this repetition.
+
+These count only repetitions
+selected by relevant [`${when }`](#x:when) clauses --
+unlike
+[`v_is_first`](#c:v_is_first)
+and
+[`f_is_first`](#c:f_is_first).
+See above for
+[full information about the semantics](#t:repetition-info).
+
+Available only in [**beta**].
+
+#### Examples
+
+ * `$( $fname ${if not(loop_final) {, }} )` for `Struct`: `field, field_b`
+ * `${concat $( ${when not(v_is_unit)} $vname ${if not(loop_final) {", "}} )}`: `"TupleVariant, NamedVariant"`
+ * `$( ${when fmeta(same_attrs)} ${if loop_initial {let }} $fpatname ${if loop_final {;} else {,}} )` for `Unit`: `/*empty*/`
+ * `$( ${when fmeta(same_attrs)} ${if loop_initial {let }} $fpatname ${if loop_final {;} else {,}} )` for `Enum`: `let f_field, f_field_b, f_field_e;`
+
+<div id="c:v_explicit_discriminant">
+
+### `v_explicit_discriminant` -- enum discriminant explicitly specified?
+
+</div>
+
+Does this variant have an explicitly specified discriminant, in
+the Rust `Variant = DISCRIMINANT` syntax?
+
+False for structs and unions.
+
+#### Examples
+
+ * `v_explicit_discriminant`: true for `UnitVariant`
 
 <div id="c:approx_equal">
 <div id="c:is_empty">
@@ -1503,6 +1944,8 @@ the [`dbg` expansion option](#dbg--print-the-expansion-to-stderr-for-debugging).
 <div id="x:pascal_case">
 <div id="x:shouty_kebab_case">
 <div id="x:shouty_snake_case">
+<div id="x:simply_lower_case">
+<div id="x:simply_upper_case">
 <div id="x:snake_case">
 <div id="x:title_case">
 <div id="x:train_case">
@@ -1514,6 +1957,8 @@ the [`dbg` expansion option](#dbg--print-the-expansion-to-stderr-for-debugging).
 
 ## Case changing
 
+</div>
+</div>
 </div>
 </div>
 </div>
@@ -1546,7 +1991,10 @@ and is treated the same way.
 `${title_case }`, and `${train_case }`
 don't generate valid Rust identifiers and
 are only allowed within [`${concat }`](#x:concat).
-(Therefore they are [**beta**] features.)
+
+`simply_lower_case` and `simply_upper_case` just change the case,
+using `str::to_loweercase` and `str::to_uppercase`, and
+don't do proper Rust-style identifier case conversion.
 
 This table shows the supported case styles.
 Note that changing the case can add and remove underscores.
@@ -1561,11 +2009,12 @@ which is used to implement the actual case changing.
 | `snake_case`         |                                  | `SnakeCase`                       | `snake_case`          | anywhere      |
 | `shouty_snake_case`  |                                  | `ShoutySnakeCase`                 | `SHOUTY_SNAKE_CASE`   | anywhere      |
 | `lower_camel_case`   |                                  | `LowerCamelCase`                  | `lowerCamelCase`      | anywhere      |
+| `simply_lower_case`  |                                  |                                   | `simply_lowercase`    | anywhere; [**beta**] |
+| `simply_upper_case`  |                                  |                                   | `SIMPLY_UPPERCASE`    | anywhere; [**beta**] |
 | `kebab_case`         |                                  | `KebabCase`                       | `kebab-case`          | `${concat }`  |
 | `shouty_kebab_case`  |                                  | `ShoutyKebabCase`                 | `shouty-kebab-case`   | `${concat }`  |
 | `title_case`         |                                  | `TitleCase`                       | `Title Case`          | `${concat }`  |
 | `train_case`         |                                  | `TrainCase`                       | `Train-Case`          | `${concat }`  |
-
 
 #### Examples
 
@@ -1573,6 +2022,10 @@ which is used to implement the actual case changing.
  * `${pascal_case $fname}`: `Field`, `FieldB`
  * `${pascal_case x_ $fname _y}`: `XFieldBY`
  * `$<x_ ${lower_camel_case $fname} _y>`: `x_fieldB_y`
+ * `${snake_case BitOr}`: `bit_or`
+ * `${simply_lower_case BitOr}`: `bitor`
+ * `${simply_upper_case BitOr}`: `BITOR`
+ * `${simply_upper_case ${pascal_case bit_or}}`: `BITOR`
  * `${lower_camel_case $fname}` for tuple: error, ``constructed identifier "0" is invalid``
  * `${concat ${kebab_case $fname}}`: `"field-b"`
  * `${concat ${shouty_kebab_case $fname}}`: `"FIELD-B"`
@@ -1585,9 +2038,6 @@ You can pass options,
 which will be applied to each relevant template expansion:
 
 ```rust,ignore
-// Expand TEMPLATE for DataStructureType, with OPTIONS
-derive_deftly_adhoc! { DataStructureType OPTIONS,... : TEMPLATE }
-
 // Define a template Template which always expands with OPTIONS
 define_derive_deftly! { Template OPTIONS,...: TEMPLATE }
 
@@ -1596,6 +2046,9 @@ define_derive_deftly! { Template OPTIONS,...: TEMPLATE }
 #[derive_deftly(Template[OPTIONS,...])]
 struct DataStructureType {
 # }
+
+// Expand TEMPLATE for DataStructureType, with OPTIONS
+derive_deftly_adhoc! { DataStructureType OPTIONS,... : TEMPLATE }
 ```
 
 Multiple options, perhaps specified in different places,
@@ -1675,14 +2128,15 @@ the [`$dbg_all_keywords` expansion](#dbg--dbg_all_keywords--debugging-output).
 
 <div id="eo:meta_quoted">
 
-### `meta_quoted strip`, `meta_quoted retain` -- control (de)quoting of attribute values ([**beta**])
+### `meta_quoted` -- control (de)quoting of attribute values (**beta**)
 
 </div>
 
 Changes the default for [`${Xmeta(...) as ...}`](#x:fmeta),
-in template, to:
+in a template, to:
 
   * **`quoted strip`** (allow unquoted values, strip any quotes), or
+  * **`quoted rigorous`** (only allow quoted values if unambiguous), or
   * **`quoted retain`** (allow unquoted values,
     `as expr` does not strip `"..."` and yields the provided literal).
 
@@ -1692,7 +2146,7 @@ If affects the whole template including `$Xmeta` expansions
 in any imported modules.
 
 Available only in [**beta**].
-In the future, `quoted strip` will become the default.
+In the future, `quoted strip` will probably become the default.
 
 <!--
 TODO When this feature is stabilised, it will affect only
@@ -1702,6 +2156,29 @@ TODO When this feature is stabilised, it will affect only
 > in this module or template, to:
 
 -->
+
+<div id="eo:emit_use_stmt">
+
+### `emit_use_stmt` -- Emit a `use` statement to help with scoping and ordering (**beta**)
+
+</div>
+
+**`emit_use_stmt VISIBILITY`**
+makes `define_derive_deftly!` add,
+after the template macro definiton definition,
+`VISIBILITY use derive_deftly_template_TEMPLATE;`.
+
+(`VISIBILITY` can be `pub`, `pub(crate)`, etc., or nothing.)
+
+This allows referencing the template by its module path.
+In particular, it allows a template to be used
+lexically before it is defined.
+
+(Using `emit_use_stmt`, rather than open-coding the same `use` statement,
+can also avoid a clippy false positive from `single-component-path-imports`,
+[`rust-lang/rust-clippy#13419`](https://github.com/rust-lang/rust-clippy/issues/13419).)
+
+Available only in [**beta**].
 
 <div id="eo:beta_deftly">
 
@@ -1740,6 +2217,7 @@ and dumping the expansion to stderr during compilation.
 
 When using
 `${Xmeta as token_stream}`,
+`${Xmeta ... as ty, default ...}`,
 and user-defined expansions (`${define ...}`)
 it can be necessary to add `{ }` or `( )`
 to avoid surprising expansions due to operator precedence.
@@ -1785,8 +2263,12 @@ These are shown in the example outputs, in this reference,
 surrounded by guillemets `« »`.
 
 This is done for
+
  * `$ftype`
  * `$Xmeta as ty`
+ * `$Xmeta as path`
+
+unless the type (or path) is already surrounded by `( )`.
 
 <div id="t:example-structs">
 
@@ -1812,7 +2294,7 @@ struct SimpleUnit;
 #[derive(Deftly)]
 #[derive(Clone)]
 #[deftly(simple = "String", gentype = "Vec<i32>")]
-#[deftly(value = "unit_toplevel")]
+#[deftly(value = "unit_toplevel", some_vis = "pub(crate)")]
 pub struct Unit<const C: usize = 1>;
 
 #[derive(Deftly, Clone)]
@@ -1839,12 +2321,16 @@ pub enum Enum<'a, 'l: 'a, T: Display = usize, const C: usize = 1>
 where T: 'l, T: TryInto<u8>
 {
     #[deftly(value = "enum_variant")]
-    UnitVariant,
-	#[deftly(items = "type T = i32; const K: T = 7;")]
+    UnitVariant = 2,
+    #[deftly(items = "type T = i32; const K: T = 7;")]
     TupleVariant(std::iter::Once::<T>),
     NamedVariant { 
+        #[deftly(same_attrs = "some", same_attrs = "other(y)")]
+        #[deftly(exciting_attrs = "#[with = funny::<A,B>::syntax]")]
         field: &'l &'a T,
+        #[deftly(same_attrs = "some, other(y)")]
         field_b: String,
+        #[deftly(same_attrs = "#[some] #[other(y)]")]
         field_e: <T as TryInto<u8>>::Error,
         field_o: Option<i32>,
      },
@@ -1868,15 +2354,16 @@ where T: 'l, T: TryInto<u8>
  * **$c…**: [`concat`](#x:concat), [`crate`](#x:crate)
  * **$d…**: [`dbg`](#x:dbg), [`dbg_all_keywords`](#x:dbg_all_keywords), [`defcond`](#x:defcond), [`define`](#x:define)
  * **$e…**: [`error`](#x:error)
- * **$f…**: [`fattrs`](#x:fattrs), [`fdefine`](#x:fdefine), [`fdefvis`](#x:fdefvis), [`findex`](#x:findex), [`fmeta`](#x:fmeta), [`fname`](#x:fname), [`for`](#x:for), [`fpatname`](#x:fpatname), [`ftype`](#x:ftype), [`fvis`](#x:fvis)
- * **$i…**: [`if`](#x:if), [`ignore`](#x:ignore)
+ * **$f…**: [`fattrs`](#x:fattrs), [`fdefine`](#x:fdefine), [`fdefvis`](#x:fdefvis), [`findex`](#x:findex), [`fmeta`](#x:fmeta), [`fname`](#x:fname), [`for`](#x:for), [`for_loop_count`](#x:for_loop_count), [`fpatname`](#x:fpatname), [`ftype`](#x:ftype), [`fvis`](#x:fvis)
+ * **$g…**: [`gens_collate`](#x:gens_collate), [`gens_names`](#x:gens_names), [`gens_nodefs`](#x:gens_nodefs)
+ * **$i…**: [`if`](#x:if), [`ignore`](#x:ignore), [`impl`](#x:impl)
  * **$k…**: [`kebab_case`](#x:kebab_case)
- * **$l…**: [`lower_camel_case`](#x:lower_camel_case)
+ * **$l…**: [`loop_exactly_1`](#x:loop_exactly_1), [`loop_index`](#x:loop_index), [`lower_camel_case`](#x:lower_camel_case)
  * **$p…**: [`pascal_case`](#x:pascal_case), [`paste`](#x:paste), [`paste_spanned`](#x:paste_spanned)
- * **$s…**: [`select1`](#x:select1), [`shouty_kebab_case`](#x:shouty_kebab_case), [`shouty_snake_case`](#x:shouty_snake_case), [`snake_case`](#x:snake_case)
+ * **$s…**: [`select1`](#x:select1), [`shouty_kebab_case`](#x:shouty_kebab_case), [`shouty_snake_case`](#x:shouty_snake_case), [`simply_lower_case`](#x:simply_lower_case), [`simply_upper_case`](#x:simply_upper_case), [`snake_case`](#x:snake_case)
  * **$t…**: [`tattrs`](#x:tattrs), [`tdefgens`](#x:tdefgens), [`tdefkwd`](#x:tdefkwd), [`tdeftype`](#x:tdeftype), [`tdefvariants`](#x:tdefvariants), [`tgens`](#x:tgens), [`tgnames`](#x:tgnames), [`title_case`](#x:title_case), [`tmeta`](#x:tmeta), [`tname`](#x:tname), [`train_case`](#x:train_case), [`ttype`](#x:ttype), [`tvis`](#x:tvis), [`twheres`](#x:twheres)
  * **$u…**: [`upper_camel_case`](#x:upper_camel_case)
- * **$v…**: [`vattrs`](#x:vattrs), [`vdefbody`](#x:vdefbody), [`vindex`](#x:vindex), [`vmeta`](#x:vmeta), [`vname`](#x:vname), [`vpat`](#x:vpat), [`vtype`](#x:vtype)
+ * **$v…**: [`v_explicit_discriminant`](#x:v_explicit_discriminant), [`vattrs`](#x:vattrs), [`vdefbody`](#x:vdefbody), [`vindex`](#x:vindex), [`vmeta`](#x:vmeta), [`vname`](#x:vname), [`vpat`](#x:vpat), [`vtype`](#x:vtype)
  * **$w…**: [`when`](#x:when)
 
 ### Conditions index
@@ -1885,9 +2372,10 @@ where T: 'l, T: TryInto<u8>
 
  * **a…**: [`all`](#c:all), [`any`](#c:any), [`approx_equal`](#c:approx_equal)
  * **d…**: [`dbg`](#c:dbg)
- * **f…**: [`false`](#c:false), [`fdefvis`](#c:fdefvis), [`fmeta`](#c:fmeta), [`fvis`](#c:fvis)
+ * **f…**: [`f_is_first`](#c:f_is_first), [`false`](#c:false), [`fdefvis`](#c:fdefvis), [`fmeta`](#c:fmeta), [`fvis`](#c:fvis)
  * **i…**: [`is_empty`](#c:is_empty), [`is_enum`](#c:is_enum), [`is_struct`](#c:is_struct), [`is_union`](#c:is_union)
+ * **l…**: [`loop_final`](#c:loop_final), [`loop_initial`](#c:loop_initial)
  * **n…**: [`not`](#c:not)
  * **t…**: [`tgens`](#c:tgens), [`tmeta`](#c:tmeta), [`true`](#c:true), [`tvis`](#c:tvis)
- * **v…**: [`v_is_named`](#c:v_is_named), [`v_is_tuple`](#c:v_is_tuple), [`v_is_unit`](#c:v_is_unit), [`vmeta`](#c:vmeta)
+ * **v…**: [`v_explicit_discriminant`](#c:v_explicit_discriminant), [`v_is_first`](#c:v_is_first), [`v_is_named`](#c:v_is_named), [`v_is_tuple`](#c:v_is_tuple), [`v_is_unit`](#c:v_is_unit), [`vmeta`](#c:vmeta)
 

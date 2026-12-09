@@ -32,10 +32,11 @@ pub struct Context<'c> {
     pub template_crate: &'c syn::Path,
     pub template_name: Option<&'c syn::Path>,
     pub pmetas: &'c meta::PreprocessedMetas,
+    pub any_error_occurred: &'c Cell<Result<(), ()>>,
     pub meta_quoted: Option<meta::QuotedMode>,
     pub variant: Option<&'c WithinVariant<'c>>,
     pub field: Option<&'c WithinField<'c>>,
-    pub within_loop: WithinLoop,
+    pub within_loop: WithinLoop<'c>,
     pub pvariants: &'c [PreprocessedVariant<'c>],
     pub defs: DefinitionsContext<'c>,
 }
@@ -88,12 +89,18 @@ pub struct WithinField<'c> {
 /// to provide `$loop_index`, etc.
 /// Right now it's only used for `dbg_all_keywords`.
 #[derive(Debug, Clone, Copy)]
-pub enum WithinLoop {
+pub enum WithinLoop<'c> {
     None,
     /// Evaluating `${when }` clauses
     When,
     /// Evaluating the body
-    Body,
+    Body(&'c WithinLoopBody),
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct WithinLoopBody {
+    pub yes_i: u32,
+    pub yes_count: u32,
 }
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -115,6 +122,8 @@ pub enum SpecialInstructions {
     /// will continue.
     EndOfTemplate,
 }
+
+//==================== SubstParseContext ====================
 
 /// Surrounding lexical context during parsing
 ///
@@ -151,6 +160,11 @@ pub trait SubstParseContext: Sized {
     type ConcatOnly: Debug + Copy + Sized;
     /// Uninhabited unless this lexical context is within a condition.
     type BoolOnly: Debug + Copy + Sized;
+
+    /// Uninhabited unless we are allowed to parse a (nested) template
+    ///
+    /// Used (only) to prevent recursive entry to the parser within `$"..."`.
+    type AllowTemplate: Debug + Copy + Sized + string_template::LexicalContext;
 
     /// Whether this is a boolean context
     //
@@ -197,12 +211,6 @@ pub trait SubstParseContext: Sized {
         }
     }
 
-    /// For communicating through `parse_special`
-    ///
-    /// Used when parsing `${paste ..}` to handle
-    /// the special `>`-based end condition.
-    type SpecialParseContext: SpecialParseContext + Default;
-
     /// Parse using `f`, within parens in boolean context, not otherwise
     ///
     /// Useful for parsing the arguments to an argument-taking keyword
@@ -240,6 +248,29 @@ pub trait SubstParseContext: Sized {
  "missing parameters to expansion keyword (NB: argument must be within {{ }})",
         )))
     }
+
+    /// Convenience method to return `AllowTokens`
+    ///
+    /// (Don't reimplement.)
+    fn allow_tokens(span: &impl Spanned) -> syn::Result<AllowTokens<Self>> {
+        let span = span.span();
+        Ok((Self::not_in_paste(&span)?, (Self::not_in_concat(&span)?)))
+    }
+
+    /// Are we in a `TokenAccumulator` ?
+    ///
+    /// Use with caution!  Correctness hazard: this method allows behavour
+    /// to be arbitrarily different between token contexts and others
+    ///
+    /// Used for choosing whether to `None`-wrap
+    /// `${Xmets as ty/path, default ... }`.
+    fn is_tokens_vary_behaviour() -> Option<AllowTokens<Self>>;
+
+    fn default_subst_meta_as(
+        kw: Span,
+    ) -> syn::Result<meta::SubstAsInfo<Self>> {
+        Err(kw.error("missing `as ...` in meta expansion"))
+    }
 }
 
 pub trait SpecialParseContext {
@@ -251,22 +282,24 @@ pub trait SpecialParseContext {
     /// It should consume any special syntax as appropriate,
     ///
     /// The default implementation is a no-op.
-    /// The only non-default implementation is in `paste.rs`, for `$<...>` -
-    /// see [`paste::AngleBrackets`].
-    fn before_element_hook(
-        &mut self,
-        _input: ParseStream,
-    ) -> syn::Result<Option<SpecialInstructions>>;
-}
-
-impl SpecialParseContext for () {
     fn before_element_hook(
         &mut self,
         _input: ParseStream,
     ) -> syn::Result<Option<SpecialInstructions>> {
         Ok(None)
     }
+
+    /// Handle any special syntax, after parsing an element.
+    fn after_element_hook<O: SubstParseContext>(
+        &mut self,
+        _input: ParseStream,
+        _elem: &mut TemplateElement<O>,
+    ) -> syn::Result<()> {
+        Ok(())
+    }
 }
+
+impl SpecialParseContext for () {}
 
 /// Inhabited iff this lexical content may expand to arbitrary tokens
 ///
@@ -277,16 +310,7 @@ pub type AllowTokens<O: SubstParseContext> = (
     <O as SubstParseContext>::NotInConcat,
 );
 
-/// Extensions/helpers for `SubstParseContext`
-pub trait SubstParseContextExt: SubstParseContext {
-    fn allow_tokens(span: &impl Spanned) -> syn::Result<AllowTokens<Self>>;
-}
-impl<O: SubstParseContext> SubstParseContextExt for O {
-    fn allow_tokens(span: &impl Spanned) -> syn::Result<AllowTokens<Self>> {
-        let span = span.span();
-        Ok((O::not_in_paste(&span)?, (O::not_in_concat(&span)?)))
-    }
-}
+//==================== ExpansionOutput ====================
 
 /// Expansion output accumulator, for a template lexical context
 ///
@@ -300,7 +324,7 @@ impl<O: SubstParseContext> SubstParseContextExt for O {
 ///
 /// The accumulating type (`Self` might be accumulating
 /// tokens ([`TokenStream`]) or strings ([`paste::Items`]).
-pub trait ExpansionOutput: SubstParseContext {
+pub trait ExpansionOutput: SubstParseContext<BoolOnly = Void> {
     /// An identifier (or fragment of one)
     ///
     /// Uses the `IdentFragment` for identifier pasting,
@@ -341,7 +365,13 @@ pub trait ExpansionOutput: SubstParseContext {
     /// This is its own method because `syn::LitStr` is not `Display`,
     /// and we don't want to unconditionally turn it into a string
     /// before retokenising it.
-    fn append_syn_litstr(&mut self, v: &syn::LitStr);
+    ///
+    /// `te_span` is the span of a literal in the template that
+    /// determined the string (or was included in it).
+    /// This is used by `$[concat }` to arrange that the span of its output
+    /// is always the template, not anything that was substituted into it.
+    /// This is particularly important for `${error }`.
+    fn append_syn_litstr(&mut self, v: &syn::LitStr, te_span: Option<Span>);
 
     /// Append a [`syn::Type`]
     ///
@@ -354,15 +384,9 @@ pub trait ExpansionOutput: SubstParseContext {
         mut v: syn::Type,
         mut grouping: Grouping,
     ) {
-        loop {
-            let (inner, add_grouping) = match v {
-                syn::Type::Paren(inner) => (inner.elem, Grouping::Parens),
-                syn::Type::Group(inner) => (inner.elem, Grouping::Invisible),
-                _ => break,
-            };
-            v = *inner;
-            grouping = cmp::max(grouping, add_grouping);
-        }
+        // There is also an ad-hoc version of this that works on TokenStream
+        // in meta::expand_default_value.
+        v = v.strip_groups(&mut grouping);
         if let syn::Type::Path(tp) = &mut v {
             typepath_add_missing_argument_colons(tp, te_span);
         }
@@ -444,9 +468,18 @@ pub trait ExpansionOutput: SubstParseContext {
     /// This one is used for special cases, eg `${ignore ...}`
     fn new_with_span(kw_span: Span) -> Self;
 
-    fn default_subst_meta_as(kw: Span) -> syn::Result<meta::SubstAs<Self>> {
-        Err(kw.error("missing `as ...` in meta expansion"))
-    }
+    /// Use a `TokenAccumulator` as `Self`
+    ///
+    /// Effectively, allows "upcasting" a template from a more restricted
+    /// context to a general token one.
+    ///
+    /// Used for `$Xmeta ... default ...`, which sometimes wants to expand
+    /// the default value as tokens, but needs to convince the type system
+    /// that this is OK.
+    fn from_token_accumulator<'o>(
+        allow_tokens: &AllowTokens<Self>,
+        out: &'o mut TokenAccumulator,
+    ) -> &'o mut Self;
 
     /// Implement the core of the `ignore` keyword
     ///
@@ -497,6 +530,8 @@ pub trait Expand<O> {
 pub trait ExpandInfallible<O> {
     fn expand<'c>(&self, ctx: GeneralContext<'c>, out: &mut O);
 }
+
+//==================== TokenAccumulator ===================
 
 /// Accumulates tokens, or errors
 ///
@@ -553,14 +588,13 @@ impl TokenAccumulator {
     pub fn append_maybe_punct_composable(
         &mut self,
         val: &(impl ToTokens + ToTokensPunctComposable),
-        composable: bool,
+        composable: WantPunctComposable,
     ) {
-        self.with_tokens(|out| {
-            if composable {
-                val.to_tokens_punct_composable(out);
-            } else {
-                val.to_tokens(out);
-            }
+        use WantPunctComposable as WPC;
+
+        self.with_tokens(|out| match composable {
+            WPC::Composable => val.to_tokens_punct_composable(out),
+            WPC::AvoidIntroducingTrailingComma => val.to_tokens(out),
         });
     }
 }
@@ -570,6 +604,7 @@ impl SubstParseContext for TokenAccumulator {
     type NotInConcat = ();
     type NotInBool = ();
     type DbgContent = Template<Self>;
+    type AllowTemplate = ();
     fn not_in_paste(_: &impl Spanned) -> syn::Result<()> {
         Ok(())
     }
@@ -579,11 +614,12 @@ impl SubstParseContext for TokenAccumulator {
     fn not_in_bool(_: &impl Spanned) -> syn::Result<()> {
         Ok(())
     }
+    fn is_tokens_vary_behaviour() -> Option<AllowTokens<Self>> {
+        Some(((), ()))
+    }
 
     type BoolOnly = Void;
     type ConcatOnly = Void;
-
-    type SpecialParseContext = ();
 }
 
 impl ExpansionOutput for TokenAccumulator {
@@ -627,7 +663,7 @@ impl ExpansionOutput for TokenAccumulator {
         }
         Ok(())
     }
-    fn append_syn_litstr(&mut self, lit: &syn::LitStr) {
+    fn append_syn_litstr(&mut self, lit: &syn::LitStr, _: Option<Span>) {
         self.append(lit);
     }
     fn append_syn_type_inner(
@@ -666,6 +702,13 @@ impl ExpansionOutput for TokenAccumulator {
         self.0.map(|_: TokenStream| ())
     }
 
+    fn from_token_accumulator<'o>(
+        _: &AllowTokens<Self>,
+        out: &'o mut TokenAccumulator,
+    ) -> &'o mut Self {
+        out
+    }
+
     fn dbg_expand<'c>(
         &mut self,
         _kw_span: Span,
@@ -685,5 +728,54 @@ impl ExpansionOutput for TokenAccumulator {
             Err(e) => self.record_error(e),
         }
         Ok(())
+    }
+}
+
+//==================== recording errors in the Context ====================
+
+impl<'c> Context<'c> {
+    /// Convert a [`syn::Error`] to `compile_error!` invocation
+    ///
+    /// Also notes that an error occurred, in the context.
+    /// This is used for suppressing unused meta errors if expansion failed,
+    /// even if the expansion error was turned into a
+    /// `compile_error!` `TokenStream` deep in the expansion code,
+    /// so that it's not ordinarily visible to the top-level plumbing
+    /// code which needs to generate `_meta_used` etc. in the ACCUM.
+    #[allow(dead_code)] // not used with some feature combinations
+    pub fn error_into_compile_error(&'c self, e: syn::Error) -> TokenStream {
+        self.any_error_occurred.set(Err(()));
+        e.error_into_compile_error_unrecorded()
+    }
+}
+
+pub trait SynErrorExt {
+    /// Convert a `syn:Error` to `compile_error!` without noting anywhere
+    ///
+    /// Implemented for `syn:Error` and also, for convenience,
+    /// on `syn::Result<TokenStream>`.
+    ///
+    /// # Correctness
+    ///
+    /// No error from template expansion should be passed to this function,
+    /// unless we have made arrangements so that any ACCUM passed
+    /// on to future expansions will have appropriate
+    /// `_error` and `_meta_used *`.
+    ///
+    /// Typically this means this is appropriate to call only in top-level
+    /// plumbing code that is already handling errors explicitly.
+    fn error_into_compile_error_unrecorded(self) -> TokenStream;
+}
+
+impl SynErrorExt for syn::Error {
+    #[allow(clippy::disallowed_methods)] // this is the wrapper
+    fn error_into_compile_error_unrecorded(self) -> TokenStream {
+        self.into_compile_error()
+    }
+}
+
+impl SynErrorExt for syn::Result<TokenStream> {
+    fn error_into_compile_error_unrecorded(self) -> TokenStream {
+        self.unwrap_or_else(|e| e.error_into_compile_error_unrecorded())
     }
 }

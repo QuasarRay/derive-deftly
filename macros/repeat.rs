@@ -75,6 +75,8 @@ impl RepeatAnalysisVisitor {
     }
 }
 
+//---------- AnalyseRepeat impls ----------
+
 impl<O: SubstParseContext> AnalyseRepeat for SubstIf<O> {
     fn analyse_repeat(
         &self,
@@ -93,19 +95,6 @@ impl<O: SubstParseContext> AnalyseRepeat for SubstIf<O> {
         }
         if let Some(consequence) = &self.otherwise {
             consequence.analyse_repeat(visitor)?;
-        }
-        Ok(())
-    }
-}
-
-impl<O: SubstParseContext> AnalyseRepeat for Template<O> {
-    /// Analyses a template section to be repeated
-    fn analyse_repeat(
-        &self,
-        visitor: &mut RepeatAnalysisVisitor,
-    ) -> syn::Result<()> {
-        for element in &self.elements {
-            element.analyse_repeat(visitor)?;
         }
         Ok(())
     }
@@ -149,6 +138,8 @@ impl<O: SubstParseContext> AnalyseRepeat for Subst<O> {
             SD::fpatname(_) => Some(RO::Fields),
             SD::vindex(..) => Some(RO::Variants),
             SD::findex(..) => Some(RO::Fields),
+            SD::v_is_first(..) => Some(RO::Variants),
+            SD::f_is_first(..) => Some(RO::Fields),
             SD::Vis(SubstVis::T, ..) => None,
             SD::Vis(SubstVis::F, ..) => Some(RO::Fields),
             SD::Vis(SubstVis::FD, ..) => Some(RO::Fields),
@@ -159,9 +150,11 @@ impl<O: SubstParseContext> AnalyseRepeat for Subst<O> {
             SD::tgens(..) => None,
             SD::tdefgens(..) => None,
             SD::tgnames(..) => None,
+            SD::GensCollate(b) => recurse!(&b.inputs),
             SD::twheres(..) => None,
             SD::vpat(..) => Some(RO::Variants),
             SD::vtype(..) => Some(RO::Variants),
+            SD::v_explicit_discriminant(..) => Some(RO::Variants),
             SD::tdefkwd(..) => None,
             SD::is_struct(..) => None,
             SD::is_enum(..) => None,
@@ -169,46 +162,33 @@ impl<O: SubstParseContext> AnalyseRepeat for Subst<O> {
             SD::v_is_unit(..) => Some(RO::Variants),
             SD::v_is_tuple(..) => Some(RO::Variants),
             SD::v_is_named(..) => Some(RO::Variants),
+            SD::loop_index(..) => None,
+            SD::loop_initial(..) => None,
+            SD::loop_final(..) => None,
+            SD::Impl(body, ..) => recurse!(body),
             SD::tdefvariants(..) => None,
             SD::fdefine(..) => Some(RO::Fields),
             SD::vdefbody(..) => Some(RO::Variants),
             SD::paste(body, ..) => recurse!(body),
-            SD::paste_spanned(span, content, ..) => {
-                span.analyse_repeat(visitor)?;
-                content.analyse_repeat(visitor)?;
-                None
-            }
+            SD::paste_spanned(body, ..) => recurse!(body),
             SD::ChangeCase(body, ..) => recurse!(body),
             SD::concat(body, ..) => recurse!(body),
+            SD::StringTemplate(body, ..) => recurse!(body),
+            SD::DocTemplate(body, ..) => recurse!(body.value),
             SD::when(..) => None, // out-of-place when, ignore it
+            SD::loop_exactly_1(..) => None, // out-of-place, ignore it
             SD::define(..) => None,
             SD::defcond(..) => None,
             SD::UserDefined(..) => None,
             SD::is_empty(_, content) => recurse!(content),
-            SD::approx_equal(_, ab) => {
-                for x in ab {
-                    x.analyse_repeat(visitor)?;
-                }
-                None
-            }
+            SD::approx_equal(_, ab) => recurse!(ab),
             SD::not(cond, _) => recurse!(cond),
             SD::If(conds, ..) | SD::select1(conds, ..) => recurse!(conds),
-            SD::any(conds, _) | SD::all(conds, _) => {
-                for c in conds.iter() {
-                    c.analyse_repeat(visitor)?;
-                }
-                None
-            }
-            // Has a RepeatOver, but does not imply anything about its context.
-            SD::For(..) => None,
+            SD::any(conds, _) | SD::all(conds, _) => recurse!(conds),
+            // Have a RepeatOver, but don't imply anything about its context.
+            SD::For(..) | SD::for_loop_count(..) => None,
             SD::False(..) | SD::True(..) => None, // condition: ignore.
-            SD::error(ee, _) => {
-                ee.message.analyse_repeat(visitor)?;
-                if let Some((span, _)) = &ee.span {
-                    span.analyse_repeat(visitor)?;
-                }
-                None
-            }
+            SD::error(ee, _) => recurse!(ee),
             SD::require_beta(..) => None,
             SD::ignore(content, _) => recurse!(content),
             SD::dbg(ddr) => recurse!(ddr.content_parsed),
@@ -225,6 +205,8 @@ impl<O: SubstParseContext> AnalyseRepeat for Subst<O> {
         Ok(())
     }
 }
+
+//---------- WithinRepeatLevel ----------
 
 /// Implemented for [`WithinVariant`] and [`WithinField`]
 ///
@@ -439,6 +421,199 @@ impl<'c> Context<'c> {
     }
 }
 
+//---------- RepeatedTemplate ----------
+
+impl<O> ExpandInfallible<O> for RepeatedTemplate<O>
+where
+    Template<O>: ExpandInfallible<O>,
+    O: ExpansionOutput,
+{
+    fn expand<'c>(&self, ctx: GeneralContext<'c>, out: &mut O) {
+        let ctx = match ctx.full_ctx(self.span) {
+            Ok(y) => y,
+            Err(e) => {
+                out.record_error(e.into());
+                return;
+            }
+        };
+
+        match self.over {
+            RO::Variants => self.expand_repeated::<WithinVariant>(ctx, out),
+            RO::Fields => self.expand_repeated::<WithinField>(ctx, out),
+        };
+    }
+}
+
+impl<O> RepeatedTemplate<O>
+where
+    Template<O>: ExpandInfallible<O>,
+    O: ExpansionOutput,
+{
+    fn expand_repeated<'w, 'c: 'w, W: WithinRepeatLevel<'w>>(
+        &self,
+        ctx: &'c Context<'c>,
+        out: &mut O,
+    ) {
+        // Determine the loop iterations, for use by loop progress conditions.
+        // This depends on our conditions being stable (ie, always
+        // yielding the same values or errors).  We check that, below.
+        let mut filters = Vec::<Result<bool, ()>>::new();
+        ctx.for_with_within(|ctx, _: &W| {
+            let f = self.filter_inner(ctx);
+            filters.push(f.map_err(|e| out.record_error(e)));
+            // for_with_within expects a fallible closure, but we want to do
+            // infallible work in our infallible context, so we use `Void`
+            // as the error type.
+            Ok::<_, Void>(())
+        })
+        .void_unwrap();
+
+        let is_yes = |f: Result<bool, ()>| f == Ok(true);
+        let yes_count: u32 = filters
+            .iter()
+            .filter(|f| is_yes(**f))
+            .count()
+            .try_into()
+            .expect("repetition iterated more than 2^32 times");
+
+        if let Some((e1_span, e1_error)) = &self.exactly_1 {
+            if yes_count == 0 {
+                e1_error.throw(ctx.as_general(), *e1_span, [ctx.error_loc()])
+            } else if yes_count == 1 {
+                Ok(())
+            } else {
+                // We want to produce two locs, first and second.
+                // But (a) we have ctx.for_with_within., not an iterator
+                // and (b) we must make Strings and faff with lifetimes
+                let mut i = 0;
+                let mut locs = [None, None]; // poor bod's ArrayVec
+                let _: Result<(), ()> = ctx.for_with_within(|ctx, _: &W| {
+                    // just trust that the condition is stable;
+                    // we're reporting an error in any case.
+                    let f = self.filter_inner(ctx).map_err(|_| ());
+                    if is_yes(f) {
+                        let (span, ctx_s) = ctx.error_loc();
+                        let loc = locs.get_mut(i).ok_or(())?;
+                        let fs = ["first", "second"][i];
+                        *loc = Some((span, format!("{}: {}", fs, ctx_s)));
+                        i += 1;
+                    }
+                    Ok::<_, ()>(())
+                });
+                e1_error.throw(
+                    ctx.as_general(),
+                    *e1_span,
+                    locs.iter().map(|b| {
+                        let b = b.as_ref().expect("all added");
+                        (b.0, &*b.1)
+                    }),
+                )
+            }
+            .unwrap_or_else(|e| out.record_error(e));
+        }
+
+        // We use `u32` for the `${when }`-filtered iterations ("yes"";
+        // those are exposed via `loop_index` which must
+        // be able to produce a tuple label, which is u32.
+        //
+        // Using `usize` for counts including *all* iterations is easy
+        // and also means we3 can't accidentally confuse the two counters.
+        let mut raw_i: usize = 0;
+        let mut yes_i: u32 = 0;
+        ctx.for_with_within(|ctx, _: &W| {
+            let f_with_err = self.filter_inner(ctx);
+            // errors are recorded above, don't record them again;
+            // but if condition was unstable, include error in the panic
+            let f = f_with_err.as_ref().map_err(|_| ()).map(|y| *y);
+            assert_eq!(f, filters[raw_i], "2nd={:?}", f_with_err);
+            if is_yes(f) {
+                let mut ctx = ctx.clone();
+                let info = WithinLoopBody { yes_i, yes_count };
+                ctx.within_loop = WithinLoop::Body(&info);
+                self.template.expand(ctx.as_general(), out);
+                yes_i += 1;
+            }
+            raw_i += 1;
+            Ok::<_, Void>(())
+        })
+        .void_unwrap()
+    }
+}
+
+impl<O: ExpansionOutput> RepeatedTemplate<O> {
+    /// private, does the condition
+    fn filter_inner(&self, ctx: &Context) -> syn::Result<bool> {
+        let mut ctx = ctx.clone();
+        ctx.within_loop = WithinLoop::When;
+
+        for when in &self.whens {
+            match when.eval_bool(ctx.as_general())? {
+                true => continue,
+                false => return Ok(false),
+            }
+        }
+
+        Ok(true)
+    }
+}
+
+//---------- ForLoopCount ----------
+
+#[derive(Debug)]
+pub struct ForLoopCount {
+    pub over: RepeatOver,
+    pub cond: Box<Condition>,
+}
+
+impl Parse for ForLoopCount {
+    fn parse(input: ParseStream) -> syn::Result<Self> {
+        let over = input.parse()?;
+        let cond = input.parse()?;
+        Ok(ForLoopCount { cond, over })
+    }
+}
+
+impl ForLoopCount {
+    pub fn count(&self, ctx: &Context) -> syn::Result<u32> {
+        match self.over {
+            RO::Variants => self.count_inner::<WithinVariant>(ctx),
+            RO::Fields => self.count_inner::<WithinField>(ctx),
+        }
+        .map(|c| c.try_into().expect("for_loop_count >= 2^32"))
+    }
+}
+
+impl ForLoopCount {
+    fn count_inner<'w, 'c: 'w, W: WithinRepeatLevel<'w>>(
+        &self,
+        ctx: &'c Context<'c>,
+    ) -> syn::Result<usize> {
+        let mut yes_count = 0;
+        ctx.for_with_within(|ctx, _: &W| {
+            if self.cond.eval_bool(ctx.as_general())? {
+                yes_count += 1;
+            }
+            Ok::<_, syn::Error>(())
+        })?;
+        Ok(yes_count)
+    }
+}
+
+//---------- RepeatOver ----------
+
+impl Parse for RepeatOver {
+    fn parse(input: ParseStream) -> syn::Result<Self> {
+        let over: Ident = input.parse()?;
+        Ok(if over == "fields" {
+            RepeatOver::Fields
+        } else if over == "variants" {
+            RepeatOver::Variants
+        } else {
+            return Err(over.error("expected 'fields' or 'variants'"));
+        })
+    }
+}
+
 //---------- Fname ----------
 
 impl<'w> WithinField<'w> {
@@ -485,6 +660,35 @@ impl ToTokens for Fname<'_> {
     }
 }
 
+//---------- v_explicit_discriminant ----------
+
+#[derive(strum::Display)]
+pub enum NoVariantExlicitDiscriminant {
+    #[strum(to_string = "not an enum, so no explicit discriminant")]
+    NotEnum,
+    #[strum(to_string = "enum variant does not have explicit discriminant")]
+    None,
+}
+
+impl<'c> Context<'c> {
+    pub fn v_explicit_discriminant(
+        &'c self,
+        span: Span,
+    ) -> syn::Result<Result<&'c syn::Expr, NoVariantExlicitDiscriminant>> {
+        let variant = self.variant(&span)?;
+        Ok((|| {
+            use NoVariantExlicitDiscriminant as N;
+            let (_eq, expr) = variant
+                .variant
+                .ok_or(N::NotEnum)?
+                .discriminant
+                .as_ref()
+                .ok_or(N::None)?;
+            Ok(expr)
+        })())
+    }
+}
+
 //---------- useful impl ----------
 
 impl<'w> WithinVariant<'w> {
@@ -513,6 +717,21 @@ impl<'c> GeneralContext<'c> {
         let mut self_ = self.clone_buf();
         *self_.as_mut() = defs;
         Ok(Some((def, self_)))
+    }
+
+    pub fn within_loop_body(
+        &'c self,
+        span: Span,
+    ) -> syn::Result<&'c WithinLoopBody> {
+        match self.full_ctx(span)?.within_loop {
+            WithinLoop::None => Err(span.error(
+                "loop information requested, but not within a loop",
+            )),
+            WithinLoop::When => Err(span.error(
+                "loop information is not available within ${when } because ${when } controls the repetitions",
+            )),
+            WithinLoop::Body(info) => Ok(info),
+        }
     }
 }
 

@@ -1,6 +1,6 @@
 //! Utilities for proc macro implementation
 
-use super::prelude::*;
+use super::framework::*;
 use proc_macro_crate::{crate_name, FoundCrate};
 
 //---------- macros for defining impls ----------
@@ -312,6 +312,22 @@ pub fn spans_join(spans: impl IntoIterator<Item = Span>) -> Option<Span> {
 
 //---------- ToTokensPunctComposable ----------
 
+/// Whether to punctuate composably?
+///
+/// Most methods for handling generics take `WantComposable`,
+/// which lets us control the trailing comma.  This is desirable
+/// because we should include it for expansions like `$tgens` that the
+/// user can append things to, but ideally *not* for expansions like
+/// `$ttype` that the user can't.
+///
+/// Not `Option<IsComposable>` because we don't want
+/// unmarked `None` to mean "do the unusual thing".
+#[derive(Debug, Clone, Copy)]
+pub enum WantPunctComposable {
+    Composable,
+    AvoidIntroducingTrailingComma,
+}
+
 /// Convert to a token stream in a way that composes nicely
 pub trait ToTokensPunctComposable {
     fn to_tokens_punct_composable(&self, out: &mut TokenStream);
@@ -413,6 +429,7 @@ impl ErrorAccumulator {
     }
 
     /// If there were any errors, examine them (as a combined `syn::Error`)
+    #[allow(dead_code)] // may be used in the future
     pub fn examine(&self) -> Option<&syn::Error> {
         self.bad.as_ref()
     }
@@ -488,23 +505,71 @@ impl Grouping {
                 g.set_span(none_span);
                 g.to_token_stream()
             }
-            Grouping::Parens => {
-                // We must use call site span (the default for Group::new
-                // since if we surround a type with `( )` with the same
-                // span as its contents, Rust generates an "unnecessary parens"
-                // warning.  We add actual `( )` mostly in ${Xmeta as ty}.
-                // We also *replace* any `( )` which are in the outside
-                // of a type in `TokenAccumulator::append_syn_type`.
-                //
-                // When we do that we mangle the original span.  That may
-                // produces worse errors if there is an error, but it avoids
-                // needless warnings.  This ought to be very rare.
-                // (but it does happen in tests/expand/idpaste.rs, which
-                // deliberately has this weird construct.)
-                proc_macro2::Group::new(Delimiter::Parenthesis, ts)
-                    .to_token_stream()
-            }
+            Grouping::Parens => Grouping::surround_parens(ts),
         }
+    }
+
+    pub fn surround_parens(ts: impl ToTokens) -> TokenStream {
+        // We must use call site span (the default for Group::new
+        // since if we surround a type with `( )` with the same
+        // span as its contents, Rust generates an "unnecessary parens"
+        // warning.  We add actual `( )` mostly in ${Xmeta as ty}.
+        // We also *replace* any `( )` which are in the outside
+        // of a type in `TokenAccumulator::append_syn_type`.
+        //
+        // When we do that we mangle the original span.  That may
+        // produces worse errors if there is an error, but it avoids
+        // needless warnings.  This ought to be very rare.
+        // (but it does happen in tests/expand/idpaste.rs, which
+        // deliberately has this weird construct.)
+        proc_macro2::Group::new(Delimiter::Parenthesis, ts.to_token_stream())
+            .to_token_stream()
+    }
+}
+
+pub trait StripParenGroups: Sized {
+    fn strip_groups(mut self, most_stripped: &mut Grouping) -> Self {
+        loop {
+            let (self_, this_stripped) = self.strip_outer_group();
+            self = self_;
+            if this_stripped == Grouping::Ungrouped {
+                break;
+            }
+            *most_stripped = cmp::max(*most_stripped, this_stripped);
+        }
+        self
+    }
+
+    fn strip_outer_group(self) -> (Self, Grouping);
+}
+
+impl StripParenGroups for syn::Type {
+    fn strip_outer_group(self) -> (Self, Grouping) {
+        match self {
+            syn::Type::Paren(inner) => (*inner.elem, Grouping::Parens),
+            syn::Type::Group(inner) => (*inner.elem, Grouping::Invisible),
+            other => (other, Grouping::Ungrouped),
+        }
+    }
+}
+
+impl StripParenGroups for TokenStream {
+    fn strip_outer_group(self) -> (Self, Grouping) {
+        (|| {
+            let only =
+                Itertools::exactly_one(self.clone().into_iter()).ok()?;
+            let group = match only {
+                TT::Group(group) => group,
+                _other => return None,
+            };
+            let grouping = match group.delimiter() {
+                Delimiter::Parenthesis => Grouping::Parens,
+                Delimiter::None => Grouping::Invisible,
+                _other => return None,
+            };
+            Some((group.stream(), grouping))
+        })()
+        .unwrap_or_else(|| (self, Grouping::Ungrouped))
     }
 }
 
@@ -632,6 +697,73 @@ impl<'t, 'o> TokenOutputTrimmer<'t, 'o> {
         } else {
             Some(())
         }
+    }
+}
+
+//---------- parsing things inside <...> ----------
+
+impl SpecialParseContext for AngleBrackets {
+    fn before_element_hook(
+        &mut self,
+        input: ParseStream,
+    ) -> syn::Result<Option<SpecialInstructions>> {
+        if input.peek(Token![>]) {
+            match self.inner_depth.checked_sub(1) {
+                Some(remain) => self.inner_depth = remain,
+                None => {
+                    self.final_angle = Some(input.parse()?);
+                    return Ok(Some(SpecialInstructions::EndOfTemplate));
+                }
+            }
+        }
+        return Ok(None);
+    }
+
+    fn after_element_hook<O: SubstParseContext>(
+        &mut self,
+        _input: ParseStream,
+        elem: &mut TemplateElement<O>,
+    ) -> syn::Result<()> {
+        if let TE::Punct(p, _) = elem {
+            if p.as_char() == '<' {
+                self.inner_depth += 1;
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Parsing state for `$<...>`, `${impl < ... > ...}`
+#[derive(Default)]
+pub struct AngleBrackets {
+    /// Not including the outer `<`
+    inner_depth: u32,
+
+    final_angle: Option<Token![>]>,
+}
+
+impl AngleBrackets {
+    pub fn parse_bracketed_template<O>(
+        input: ParseStream,
+        unmatched_message: impl Display,
+    ) -> syn::Result<(Token![<], Template<O>, Token![>])>
+    where
+        O: SubstParseContext,
+    {
+        let angle: Token![<] = input.parse()?;
+        let mut special = AngleBrackets::default();
+        let template = Template::parse_special(input, &mut special)?;
+        let final_angle = special.finish(angle.span(), unmatched_message)?;
+        Ok((angle, template, final_angle))
+    }
+
+    pub fn finish(
+        self,
+        start_span: Span,
+        unmatched_message: impl Display,
+    ) -> syn::Result<Token![>]> {
+        self.final_angle
+            .ok_or_else(|| start_span.error(unmatched_message))
     }
 }
 
@@ -810,6 +942,23 @@ pub fn engine_macro_name() -> Result<TokenStream, syn::Error> {
     }
 }
 
+//---------- Spanned ----------
+
+/// Local version of `Spanned`
+///
+/// Works around `Spanned` being sealed in syn 2 onwards.
+/// <https://github.com/dtolnay/syn/pull/1524>.
+/// (Not needed with syn 1, but would be harmless there.)
+pub trait Spanned {
+    fn span(&self) -> Span;
+}
+
+impl<T: syn::spanned::Spanned> Spanned for T {
+    fn span(&self) -> Span {
+        syn::spanned::Spanned::span(self)
+    }
+}
+
 //---------- general keyword enum parsing ----------
 
 /// General-purpose keyword parser
@@ -817,7 +966,8 @@ pub fn engine_macro_name() -> Result<TokenStream, syn::Error> {
 /// ```ignore
 /// keyword_general!{
 ///     KW_VAR FROM_ENUM ENUM;
-///     KEYWORD [ {BINDINGS} ] [ CONSTRUCTOR-ARGS ] }
+///     KEYWORD [ {BINDINGS} ] [ CONSTRUCTOR-ARGS ]
+/// }
 /// ```
 /// Expands to:
 /// ```ignore
