@@ -521,7 +521,10 @@ pub fn derive_deftly(
 /// Definitions in imported modules can be shadowed by subsequent definitions,
 /// including subsequent modules, and the importing template or module.
 ///
-/// So definitions in general-purpose modules should usually
+/// So it is if you had copied the body of the module
+/// into the place where you wrote `use`.
+///
+/// Therefore definitions in general-purpose modules should usually
 /// have a namespace component within their name.
 /// This applies especially to "internal" definitions,
 /// which the module user is not intended to use or redefine.
