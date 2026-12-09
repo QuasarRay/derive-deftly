@@ -368,7 +368,7 @@ impl EngineExpandInput {
     fn process(self) -> syn::Result<TokenStream> {
         dprintln!("derive_deftly_engine! crate = {:?}", &self.template_crate);
 
-        let meta_quoted = self.options.meta_quoted_default()?;
+        let meta_quoted = self.options.meta_quoted();
 
         let DdOptions {
             dbg,

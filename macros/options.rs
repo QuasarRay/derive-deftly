@@ -430,14 +430,13 @@ impl DdOptions {
     }
 
     // XXXX make infallible and tidy
-    pub fn meta_quoted_default(
+    pub fn meta_quoted(
         &self,
-    ) -> syn::Result<Option<meta::QuotedMode>> {
+    ) -> Option<meta::QuotedMode> {
         self.meta_quoted
             .map(|spec| {
                 let mode = spec.value;
-                Ok(mode)
+                mode
             })
-            .transpose()
     }
 }
