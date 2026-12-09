@@ -676,11 +676,8 @@ impl Parse for PreprocessedValue {
             PV::Braced { brace_token, value }
         } else {
             if input.is_empty() {
-                QuotedMode::change_here_when_default_changes(
-                    // remove the `= ""` from the suggestion
-                );
                 return Err(input.error(
- r#"un-bracked, un-quoted meta values may not be empty; write `= ""` or `= {}` instead"#,
+ r#"un-bracked, un-quoted meta values may not be empty; write `= {}` instead"#,
                 ));
             }
             let mut value = TokenStream::new();
@@ -689,11 +686,8 @@ impl Parse for PreprocessedValue {
                 const FORBID: &[char] = &['<', '>', '='];
                 if let TT::Punct(p) = &tt {
                     if FORBID.contains(&p.as_char()) {
-                        QuotedMode::change_here_when_default_changes(
-                            // remove the `= "..."` from the suggestion
-                        );
                         return Err(tt.error(
- r#"un-braced, un-quoted meta values may not contain any of `<` `>` `=`; write `= "..." or `= { ... }` instead"#
+ r#"un-braced, un-quoted meta values may not contain any of `<` `>` `=`; write `= { ... }` instead"#
                         ));
                     }
                 }
@@ -1167,70 +1161,19 @@ enum AsValueHandling {
 /// Quote handling mode specified by template
 ///
 /// `quoted strip`, `meta_quoted retain` etc.
-#[derive(Debug, Clone, Copy)]
-pub struct QuotedMode {
-    pub mode: QuotedModeMode,
-    #[allow(unused)]
-    pub beta: beta::Enabled,
-}
-
-/// Just the quote handling mode specified by template
-///
-/// Beta is unchecked here and there is no span.
 #[derive(Debug, Clone, Copy, Eq, PartialEq, EnumString)]
 #[strum(serialize_all = "snake_case")]
-pub enum QuotedModeMode {
-    /// Future default
+pub enum QuotedMode {
     Strip,
-    // TODO should we call this `strict`?  But that is very like `strip`!
     Rigorous,
     Retain,
 }
 
 impl Parse for QuotedMode {
     fn parse(input: ParseStream) -> syn::Result<Self> {
-        let mode: DdOptVal<QuotedModeMode> = input.parse()?;
-        let beta = beta::Enabled::new_for_syntax(mode.span)?;
+        let mode: DdOptVal<QuotedMode> = input.parse()?;
         let mode = mode.value;
-        Ok(QuotedMode { mode, beta })
-    }
-}
-
-impl QuotedMode {
-    /// Called everywhere we need to make a change
-    /// when the default `quoted` changes
-    ///
-    /// We have tried to make this fail to compile when that happens.
-    /// Resolve by deleting this function and following the instructions
-    /// at call cites.
-    ///
-    /// # Example
-    ///
-    /// ```ignore
-    /// QuotedMode::change_here_when_default_changes(
-    ///     // remove the spurious wombat
-    /// );
-    /// ```
-    pub fn change_here_when_default_changes() {
-        matches!(
-            None, //
-            Some(QuotedMode { beta: _, .. }),
-        );
-        matches!(
-            None,
-            Some(SubstMeta::<TokenAccumulator> { quoted: None, .. })
-        );
-        matches!(
-            None,
-            Some(DdOptions {
-                meta_quoted: None,
-                ..
-            })
-        );
-        matches!(
-            None.map(|eo| DdOptions::meta_quoted_default(eo)),
-            Some(Ok(Some::<QuotedMode>(_))),
-        );
+        Ok(mode)
     }
 }
 
@@ -1315,7 +1258,7 @@ where
             }
         })?;
 
-        let quoted = quoted.map(|(q, _nb)| q).or(ctx.meta_quoted);
+        let quoted = quoted.map(|(q, _nb)| q).unwrap_or(ctx.meta_quoted);
 
         for found in found {
             found.ptree.update_used(Usage::VALUE);
@@ -1451,7 +1394,7 @@ fn metavalue_litstr<'l>(
 /// That it much easier to see the wood for the trees there.
 struct MetaValueAsInput<'i> {
     val: &'i PreprocessedValue,
-    quoted: Option<QuotedModeMode>,
+    quoted: QuotedMode,
     tspan: Span,
     into_what: &'i dyn Display,
 }
@@ -1472,25 +1415,10 @@ where
     T: Parse + ToTokens,
 {
     use AsValueHandling as AVH;
-    use QuotedModeMode as QMM;
+    use QuotedMode as QM;
 
     let err = |m| {
         Err([(val.span(), "attribute value"), (tspan, "template")].error(m))
-    };
-
-    let quoted = match (quoted, val) {
-        (None, PV::Braced { .. }) | (None, PV::Bare { .. }) => {
-            QuotedMode::change_here_when_default_changes(
-                // get rid of this this whole arm - and the Option?
-                // and get rid of `change_here_when_default_changes` too
-            );
-            return err(format_args!(
-                "expected string literal, for conversion to {}",
-                into_what,
-            ));
-        }
-        (None, PV::Quoted { .. }) => QMM::Strip, // future default
-        (Some(q), _) => q,
     };
 
     let t = match val {
@@ -1504,9 +1432,9 @@ where
         PV::Quoted { value } => match as_value_handling {
             AVH::Normal | AVH::NoBare => metavalue_lit_reparse(value)?,
             AVH::Expr => match quoted {
-                QMM::Strip => metavalue_lit_reparse(value)?,
-                QMM::Retain => value.to_token_stream(),
-                QMM::Rigorous => {
+                QM::Strip => metavalue_lit_reparse(value)?,
+                QM::Retain => value.to_token_stream(),
+                QM::Rigorous => {
                     return err(format_args!(
                         r#"string literal attribute value is ambiguous; use `( )` or `{{ }}`"#
                     ))
@@ -1602,7 +1530,7 @@ impl<'l> FoundNode<'l> {
         &self,
         tspan: Span,
         as_: &SubstAs<O>,
-        quoted: Option<QuotedMode>,
+        quoted: QuotedMode,
         out: &mut O,
     ) -> syn::Result<()>
     where
@@ -1619,8 +1547,6 @@ impl<'l> FoundNode<'l> {
 
         use AsValueHandling as AVH;
         use SubstAs as SA;
-
-        let quoted = quoted.map(|q| q.mode);
 
         let input = MetaValueAsInput {
             val,

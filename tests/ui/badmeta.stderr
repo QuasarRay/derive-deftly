@@ -268,7 +268,7 @@ error: expected identifier
    |
    = note: this error originates in the macro `derive_deftly_driver_TopLevelMetaLitForbidden` which comes from the expansion of the macro `derive_deftly_adhoc` (in Nightly builds, run with -Z macro-backtrace for more info)
 
-error: expected string literal, for conversion to tokens (attribute value)
+error: attribute value for conversion to tokens must be enclosed in braces {..} or quotes ".." (attribute value)
   --> ui/badmeta.rs:65:18
    |
 65 |   #[deftly(value = wrong)]
@@ -282,19 +282,19 @@ error: expected string literal, for conversion to tokens (attribute value)
    |
    = note: this error originates in the macro `derive_deftly_driver_MetaValueMustBeLit` which comes from the expansion of the macro `derive_deftly_adhoc` (in Nightly builds, run with -Z macro-backtrace for more info)
 
-error: expected string literal, for conversion to tokens (template)
+error: attribute value for conversion to tokens must be enclosed in braces {..} or quotes ".." (template)
   --> ui/badmeta.rs:69:7
    |
 69 |     ${tmeta(value) as token_stream}
    |       ^^^^^^^^^^^
 
-error: un-braced, un-quoted meta values may not contain any of `<` `>` `=`; write `= "..." or `= { ... }` instead
+error: un-braced, un-quoted meta values may not contain any of `<` `>` `=`; write `= { ... }` instead
   --> ui/badmeta.rs:74:23
    |
 74 | #[deftly(value = very < wrong)]
    |                       ^
 
-error: unexpected end of input, un-bracked, un-quoted meta values may not be empty; write `= ""` or `= {}` instead
+error: unexpected end of input, un-bracked, un-quoted meta values may not be empty; write `= {}` instead
   --> ui/badmeta.rs:77:10
    |
 77 | #[derive(Deftly)]
@@ -302,23 +302,11 @@ error: unexpected end of input, un-bracked, un-quoted meta values may not be emp
    |
    = note: this error originates in the macro `::derive_deftly::derive_deftly_engine` (in Nightly builds, run with -Z macro-backtrace for more info)
 
-error: un-braced, un-quoted meta values may not contain any of `<` `>` `=`; write `= "..." or `= { ... }` instead
+error: un-braced, un-quoted meta values may not contain any of `<` `>` `=`; write `= { ... }` instead
   --> ui/badmeta.rs:84:27
    |
 84 | #[deftly(value3 = setting = inner_value)]
    |                           ^
-
-error: beta derive-deftly feature used, without `beta_deftly` template option
-  --> ui/badmeta.rs:89:36
-   |
-89 |     ${tmeta(value) as expr, quoted strip}
-   |                                    ^^^^^
-
-error: beta derive-deftly feature used, without `beta_deftly` template option
-  --> ui/badmeta.rs:90:36
-   |
-90 |     ${tmeta(value) as expr, quoted retain}
-   |                                    ^^^^^^
 
 error: meta_quoted is a beta feature; the beta_deftly option must also be specified
   --> ui/badmeta.rs:93:56

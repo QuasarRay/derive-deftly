@@ -82,7 +82,6 @@ const MAIN_INPUT_FILE: &str = "doc/reference.md";
 #[derive(Clone)]
 struct InputFile {
     input_file: &'static str,
-    quoted_mode: Option<macros::meta::QuotedMode>,
 }
 
 thread_local! {
@@ -155,19 +154,5 @@ fn check_examples_in(input_file: InputFile) {
 fn check_examples() {
     check_examples_in(InputFile {
         input_file: MAIN_INPUT_FILE,
-        quoted_mode: None,
-    });
-}
-
-#[test]
-fn check_examples_unq_meta() {
-    use macros::meta;
-
-    check_examples_in(InputFile {
-        input_file: "tests/reference-unq-meta.md",
-        quoted_mode: Some(meta::QuotedMode {
-            mode: meta::QuotedModeMode::Strip,
-            beta: macros::beta::Enabled {},
-        }),
     });
 }

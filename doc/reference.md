@@ -55,7 +55,7 @@
       * [`expect items`, `expect expr` -- syntax check the expansion](#expect-items-expect-expr--syntax-check-the-expansion)
       * [`for struct`, `for enum`, `for union` -- Insist on a particular driver kind](#for-struct-for-enum-for-union--insist-on-a-particular-driver-kind)
       * [`dbg` -- Print the expansion to stderr, for debugging](#dbg--print-the-expansion-to-stderr-for-debugging)
-      * [`meta_quoted` -- control (de)quoting of attribute values (**beta**)](#meta_quoted--control-dequoting-of-attribute-values-beta)
+      * [`meta_quoted` -- control (de)quoting of attribute values](#meta_quoted--control-dequoting-of-attribute-values)
       * [`emit_use_stmt` -- Emit a `use` statement to help with scoping and ordering (**beta**)](#emit_use_stmt--emit-a-use-statement-to-help-with-scoping-and-ordering-beta)
       * [`beta_deftly` -- Enable unstable template features](#beta_deftly--enable-unstable-template-features)
       * [Expansion options example](#expansion-options-example)
@@ -661,12 +661,10 @@ Accesses macro parameters passed via `#[deftly(...)]` attributes.
    `NAME = ...VALUE...` can be
 
    * **`NAME = { VALUE }`**: Rust code, enclosed in in curly brackets.
-     (**beta**)
    * **`NAME = VALUE`**: Rust code (nonempty),
      terminated by the next comma, or closing `)`.
      Angle brackets `< >` and equals `=` are only allowed in `VALUE`
      inside `( )` or `{ }`, to avoid ambiguity.
-     (**beta**)
    * **`NAME = "VALUE"`**: a string literal, which is re-parsed as Rust code
      (unless otherwise stated, below).
 
@@ -789,40 +787,31 @@ Accesses macro parameters passed via `#[deftly(...)]` attributes.
    were written directly instead of inside the `$Xmeta`.
    The `DEFAULT` is not syntax-checked against the `as`,
 
- * **`${Xmeta(...) .. , quoted strip | quoted rigorous | quoted retain}`** ([**beta**]):
+ * **`${Xmeta(...) .. , quoted strip | quoted rigorous | quoted retain}`:
 
-   Specifies how to handle `NAME = "..."` in a `#[deftly]`:
-
-   * **No `quoted`** specified:
-
-     Only `NAME = "VALUE"` is supported.
-     The quotes are always stripped and the content re-parsed as Rust code.
-
-     This is currently the default.
-
-   * **`quoted strip`**:
-
-     If `NAME = "VALUE"` is specified, the quotes are stripped,
-     and the content is reparsed as Rust code.
-
-     This will probably become the default in future.
+   Specifies how `as expr` should handle `#[deftly(NAME = "...")]`:
 
    * **`quoted rigorous`**:
 
      For `as expr`,
      `NAME = "VALUE"` is forbidden,
      because it's ambiguous.
+     Users must write `NAME = ("VALUE")` or `NAME = VALUE`.
 
      This can be helpful for transition to unquoted attribute values,
      if expression(s) of string type are (possibly) expected, since
      existing attributes would be silently misinterpreted by `quoted strip`.
 
-     With `SYNTYPE`s other than `as expr`
-     the quotes are always stripped and the contents reparsed.
-
-     This may become the recommended mode for new templates,
+     This is the recommended mode for new templates,
      and should typically be set via the
      [`meta_quoted`](#eo:meta_quoted) template option.
+
+   * **`quoted strip`**:
+
+     If `NAME = "VALUE"` is specified, the quotes are stripped,
+     and the content is reparsed as Rust code.
+
+     This is the default.
 
    * **`quoted retain`**:
 
@@ -834,19 +823,11 @@ Accesses macro parameters passed via `#[deftly(...)]` attributes.
      With `SYNTYPE`s other than `as expr`
      the quotes are always stripped and the contents reparsed.
 
-   Available only in [**beta**].
-
    The default can be overridden by the
    [`meta_quoted` template option](#eo:meta_quoted).
 
-   <!--
-
-   TODO When this feature is stabilised, it will affect only
-   `as expr`, and we can change its summary to:
-
-   > Specifies how to handle `NAME = "..."` with `as expr` in a `#[deftly]`
-
-   -->
+   With `SYNTYPE`s other than `as expr` and `as str`
+   the quotes are always stripped from `"..."` and the contents reparsed.
 
 When expanding `${Xmeta}`,
 it is an error if the value was not specified in the driver,
@@ -898,9 +879,10 @@ These checks are disabled by `#[derive_deftly_adhoc]`.
  * `${tmeta(simple) as str}`: `"String"`
  * `${tmeta(simple) as token_stream}`: `String`
  * `${tmeta(gentype) as ty}`: `« Vec::<i32> »`
- * `${tmeta(gentype) as str}`: `"Vec<i32>"`
+ * `${tmeta(gentype) as str}`: error, ``expected string literal, for meta value``
  * `${tmeta(gentype) as token_stream}`: `Vec<i32>`
  * `${vmeta(value) as ident}`: `unit_toplevel`, `enum_variant`
+ * `${vmeta(value) as expr}`: `(unit_toplevel)`, `({ enum_variant })`
  * `${tmeta(some_vis) as vis}`: `pub(crate)`
  * `${fmeta(nested(inner)) as expr}` for `field` in `Struct`: `(42)`
  * `${fmeta(nested(inner)) as expr, quoted rigorous}` for `field` in `Struct`: rejected, ``string literal attribute value is ambiguous``
@@ -919,6 +901,7 @@ In `Enum::NamedVariant`:
  * `${fmeta(same_attrs) as attrs}` for `field`: `#[some] #[other(y)]`
  * `${fmeta(same_attrs) as attrs}` for `field_b`: `#[some] #[other(y)]`
  * `${fmeta(same_attrs) as attrs}` for `field_e`: `#[some] #[other(y)]`
+ * `${fmeta(same_attrs) as attrs}` for `field_o`: `#[some] #[other(y)]`
  * `${fmeta(exciting_attrs) as attrs}`: `#[with = funny::<A,B>::syntax]`
 
 #### Examples involving pasting
@@ -994,7 +977,7 @@ that come *after* the `#[derive(..., Deftly, ...)]`.
 
 ##### For `Enum`
 
- * `${vattrs deftly}` for `UnitVariant`: `#[deftly(value="enum_variant")]`
+ * `${vattrs deftly}` for `UnitVariant`: `#[deftly(value = { enum_variant })]`
 
 <div id="x:findex">
 <div id="x:vindex">
@@ -1191,7 +1174,7 @@ Skips this repetition if the `CONDITION` is not true.
 
 #### Example
 
- * `$( ${when vmeta(value)} ${vmeta(value) as str} )` for `Enum`: `"enum_variant"`
+ * `$( ${when vmeta(value)} ${vmeta(value) as ident} )` for `Enum`: `enum_variant`
 
 <div id="x:if">
 
@@ -1387,8 +1370,8 @@ All these features are available only in [**beta**].
 
 #### Examples
 
- * `$( ${when not(fmeta(same_attrs))} $loop_index = $fname; )` for `Enum`: `0 = 0; 1 = field_o;`
- * `${for_loop_count fields not(fmeta(same_attrs))}` for `Enum`: `2`
+ * `$( ${when not(fmeta(exciting_attrs))} $loop_index = $fname; )` for `Enum`: `0 = 0; 1 = field_b; 2 = field_e; 3 = field_o;`
+ * `${for_loop_count fields not(fmeta(exciting_attrs))}` for `Enum`: `4`
  * `$( ${loop_exactly_1 "too few"} $fname )` for `Unit`: error, ``too few (in this data structure)``
  * `$( ${loop_exactly_1 "too many"} $fname )` for `Struct`: error, ``too many (first: in this field)``
  * `$( ${loop_exactly_1 "just right"} $fname )` for `Tuple`: `0`
@@ -1813,7 +1796,7 @@ Available only in [**beta**].
  * `$( $fname ${if not(loop_final) {, }} )` for `Struct`: `field, field_b`
  * `${concat $( ${when not(v_is_unit)} $vname ${if not(loop_final) {", "}} )}`: `"TupleVariant, NamedVariant"`
  * `$( ${when fmeta(same_attrs)} ${if loop_initial {let }} $fpatname ${if loop_final {;} else {,}} )` for `Unit`: `/*empty*/`
- * `$( ${when fmeta(same_attrs)} ${if loop_initial {let }} $fpatname ${if loop_final {;} else {,}} )` for `Enum`: `let f_field, f_field_b, f_field_e;`
+ * `$( ${when not(fmeta(exciting_attrs))} ${if loop_initial {let }} $fpatname ${if loop_final {;} else {,}} )` for `Enum`: `let f_field_b, f_field_e, f_field_o;`
 
 <div id="c:v_explicit_discriminant">
 
@@ -2128,15 +2111,17 @@ the [`$dbg_all_keywords` expansion](#dbg--dbg_all_keywords--debugging-output).
 
 <div id="eo:meta_quoted">
 
-### `meta_quoted` -- control (de)quoting of attribute values (**beta**)
+### `meta_quoted` -- control (de)quoting of attribute values
 
 </div>
 
-Changes the default for [`${Xmeta(...) as ...}`](#x:fmeta),
-in a template, to:
+Changes the default for [`${Xmeta(...) as expr}`](#x:fmeta),
+in this template, to:
 
-  * **`quoted strip`** (allow unquoted values, strip any quotes), or
-  * **`quoted rigorous`** (only allow quoted values if unambiguous), or
+  * **`quoted rigorous`** (only allow quoted values if unambiguous)
+    (**recommended**), or
+  * **`quoted strip`** (allow unquoted values, strip any quotes)
+    (default), or
   * **`quoted retain`** (allow unquoted values,
     `as expr` does not strip `"..."` and yields the provided literal).
 
@@ -2144,18 +2129,6 @@ This option is only allowed in a template,
 not in a driver's `#[derive_deftly]` attribute.
 If affects the whole template including `$Xmeta` expansions
 in any imported modules.
-
-Available only in [**beta**].
-In the future, `quoted strip` will probably become the default.
-
-<!--
-TODO When this feature is stabilised, it will affect only
-`as expr`, and we can change its summary to:
-
-> Changes the default for [`${Xmeta(...) as expr}`](#x:fmeta),
-> in this module or template, to:
-
--->
 
 <div id="eo:emit_use_stmt">
 
@@ -2293,8 +2266,8 @@ struct SimpleUnit;
 
 #[derive(Deftly)]
 #[derive(Clone)]
-#[deftly(simple = "String", gentype = "Vec<i32>")]
-#[deftly(value = "unit_toplevel", some_vis = "pub(crate)")]
+#[deftly(simple = "String", gentype = { Vec<i32> })]
+#[deftly(value = unit_toplevel, some_vis = pub(crate))]
 pub struct Unit<const C: usize = 1>;
 
 #[derive(Deftly, Clone)]
@@ -2320,18 +2293,19 @@ where T: 'l, T: TryInto<u8>
 pub enum Enum<'a, 'l: 'a, T: Display = usize, const C: usize = 1>
 where T: 'l, T: TryInto<u8>
 {
-    #[deftly(value = "enum_variant")]
+    #[deftly(value = { enum_variant })]
     UnitVariant = 2,
-    #[deftly(items = "type T = i32; const K: T = 7;")]
+    #[deftly(items = { type T = i32; const K: T = 7; })]
     TupleVariant(std::iter::Once::<T>),
     NamedVariant { 
-        #[deftly(same_attrs = "some", same_attrs = "other(y)")]
-        #[deftly(exciting_attrs = "#[with = funny::<A,B>::syntax]")]
+        #[deftly(same_attrs = some, same_attrs = other(y))]
+        #[deftly(exciting_attrs = { #[with = funny::<A,B>::syntax] })]
         field: &'l &'a T,
-        #[deftly(same_attrs = "some, other(y)")]
+        #[deftly(same_attrs = { some, other(y) })]
         field_b: String,
-        #[deftly(same_attrs = "#[some] #[other(y)]")]
+        #[deftly(same_attrs = { #[some] #[other(y)] })]
         field_e: <T as TryInto<u8>>::Error,
+        #[deftly(same_attrs = "some, other(y)")]
         field_o: Option<i32>,
      },
 }

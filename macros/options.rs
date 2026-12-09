@@ -59,7 +59,7 @@ pub struct DdOptions {
     pub dbg: bool,
     pub driver_kind: Option<DdOptVal<ExpectedDriverKind>>,
     pub expect_target: Option<DdOptVal<check::Target>>,
-    pub meta_quoted: Option<DdOptVal<meta::QuotedModeMode>>,
+    pub meta_quoted: Option<DdOptVal<meta::QuotedMode>>,
     pub beta_enabled: Option<beta::Enabled>,
 }
 
@@ -77,7 +77,7 @@ enum OptionDetails {
     dbg,
     For(DdOptVal<ExpectedDriverKind>),
     expect(DdOptVal<check::Target>),
-    meta_quoted(DdOptVal<meta::QuotedModeMode>),
+    meta_quoted(DdOptVal<meta::QuotedMode>),
     beta_deftly(beta::Enabled),
     emit_use_stmt(EmitUseStmt),
 }
@@ -144,7 +144,7 @@ impl DdOptValDescribable for ExpectedDriverKind {
     const DESCRIPTION: &'static str = "expected driver kind (in `for` option)";
 }
 
-impl DdOptValDescribable for meta::QuotedModeMode {
+impl DdOptValDescribable for meta::QuotedMode {
     const DESCRIPTION: &'static str =
  "default handling of quoted meta attr values (in `meta_quoted` option)";
 }
@@ -429,18 +429,7 @@ impl DdOptions {
         })
     }
 
-    pub fn meta_quoted_default(
-        &self,
-    ) -> syn::Result<Option<meta::QuotedMode>> {
-        #[allow(unused)] // unused if beta compiled out
-        self.meta_quoted
-            .map(|spec| {
-                let beta = self.beta_enabled.expect(
-                    "beta should have been checked during option parsing",
-                );
-                let mode = spec.value;
-                Ok(meta::QuotedMode { mode, beta })
-            })
-            .transpose()
+    pub fn meta_quoted(&self) -> Option<meta::QuotedMode> {
+        self.meta_quoted.map(|spec| spec.value)
     }
 }
