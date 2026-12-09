@@ -57,6 +57,23 @@ or via the [account request form].
 
 ## Changelog
 
+### 1.16.0 - 2026-12-09
+
+#### Added
+
+ * Stabilised unquoted meta attribute values (`quoted`, `meta_quoted`);
+   default is now `strip` so existing templates will now accept
+   unquoted values, backward-compatibly.  `rigorous` is recommended.
+ * Stablised modules feature (`define_derive_deftly_module!`, and `use`).
+ * Stabilised `${Xmeta ... as vis}`.
+ * BETA: `${simply_lower_case }`, `${simply_upper_case }`.
+
+#### Improved
+
+ * Book now formatted with mdbook 0.5.4.
+ * Documentation and example improvements.
+ * CI: Routine updates for pinned test dependencies.
+
 ### 1.15.0 - 2026-11-26
 
 #### Added
