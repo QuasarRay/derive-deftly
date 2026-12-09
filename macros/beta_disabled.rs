@@ -20,12 +20,6 @@ impl Enabled {
         ))
     }
 
-    pub fn new_for_modules_feature(span: Span) -> syn::Result<Self> {
-        Err(span.error(
- "reuseable define_derive_deftly modules are a beta feature, so only available when the `beta` cargo feature is also enabled"
-        ))
-    }
-
     pub fn new_for_imported_definitions() -> MaybeEnabled {
         Err(error_generator!(
  "module containing beta template features (defined using derive-deftly with beta cargo feature enabled)imported into template using derive-deftly with beta cargo feature disabled!"

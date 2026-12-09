@@ -489,7 +489,7 @@ pub fn derive_deftly(
     wrap_macro_func(derive::derive_deftly, input)
 }
 
-/// Define a module with reuseable template definitions (**beta**)
+/// Define a module with reuseable template definitions
 ///
 /// <!-- @dd-navbar macros . -->
 /// <!-- this line automatically maintained by update-navbars --><nav style="text-align: right; margin-bottom: 12px;">[ <em>docs: <a href="index.html">crate top-level</a> | <a href="index.html#overall-toc">overall toc, <strong>macros</strong></a> | <a href="doc_reference/index.html">template etc. reference</a> | <a href="https://diziet.pages.torproject.net/rust-derive-deftly/latest/guide/">guide/tutorial</a></em> ]</nav>
@@ -509,11 +509,6 @@ pub fn derive_deftly(
 /// TEMPLATE_DEFINITIONS may contain *only* `${define ..}` and `${defcond }`.
 /// (So it cannot define derives as-such, but it could contain
 /// the whole *body* of a derive as a `${define}`.)
-///
-/// This feature is [**beta**](doc_changelog/index.html#t:beta).
-/// It requires the `beta` cargo feature
-/// (but **not** any
-/// [`beta_deftly` template option](doc_reference/index.html#eo:beta_deftly)).
 ///
 /// ## Scope and (lack of) namespacing
 ///
@@ -562,9 +557,6 @@ pub fn derive_deftly(
 /// in the *module definition*.  A module which uses beta features
 /// can be imported by a template or module which does not itself
 /// specify `beta_deftly.`
-///
-/// `use` statements do not themselves require specifying `beta_deftly`;
-/// the cargo feature is sufficient.
 ///
 /// ## Module definition macro `derive_deftly_module_MyModule`
 ///

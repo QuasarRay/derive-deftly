@@ -89,12 +89,10 @@ fn parse_via_mdoules_invocation(
 
         EngineInput::DefinitionViaModules(def)
     } else if mode == "defmod" {
-        let beta = beta::Enabled::new_for_modules_feature(mode.span())?;
         let def = parse_unadvised! { main => || {
             modules::ModuleDefinition::parse_from_via_modules(
                 &prefix_d_escaped,
                 main,
-                beta,
             )
         } };
 
