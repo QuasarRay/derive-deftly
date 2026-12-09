@@ -791,13 +791,6 @@ Accesses macro parameters passed via `#[deftly(...)]` attributes.
 
    Specifies how `as expr` should handle `#[deftly(NAME = "...")]`:
 
-   * **`quoted strip`**:
-
-     If `NAME = "VALUE"` is specified, the quotes are stripped,
-     and the content is reparsed as Rust code.
-
-     This is the default.
-
    * **`quoted rigorous`**:
 
      For `as expr`,
@@ -812,6 +805,13 @@ Accesses macro parameters passed via `#[deftly(...)]` attributes.
      This is the recommended mode for new templates,
      and should typically be set via the
      [`meta_quoted`](#eo:meta_quoted) template option.
+
+   * **`quoted strip`**:
+
+     If `NAME = "VALUE"` is specified, the quotes are stripped,
+     and the content is reparsed as Rust code.
+
+     This is the default.
 
    * **`quoted retain`**:
 
@@ -2118,10 +2118,10 @@ the [`$dbg_all_keywords` expansion](#dbg--dbg_all_keywords--debugging-output).
 Changes the default for [`${Xmeta(...) as expr}`](#x:fmeta),
 in this template, to:
 
-  * **`quoted strip`** (allow unquoted values, strip any quotes)
-    (default), or
   * **`quoted rigorous`** (only allow quoted values if unambiguous)
     (**recommended**), or
+  * **`quoted strip`** (allow unquoted values, strip any quotes)
+    (default), or
   * **`quoted retain`** (allow unquoted values,
     `as expr` does not strip `"..."` and yields the provided literal).
 
