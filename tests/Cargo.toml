@@ -16,7 +16,6 @@ recent = [] # We're not running with the MWRV compiler
 default = []
 full = ["derive-deftly/full", "beta"]
 beta = ["derive-deftly/beta"]
-macrotest = []
 # We can't make macrotest, ui, recent and full default features because
 # in 1.54 (which is why we want this) --no-default-features doesn't work.
 
@@ -39,6 +38,7 @@ easy-ext = "1"
 #  https://github.com/magiclen/educe/pull/15
 educe = ">=0.4.6, <0.9"
 glob = "0.3"
+paste = "1"
 static_assertions = "1"
 toml = ">=0.5.0, <2"
 
@@ -79,9 +79,7 @@ void = "1"
 
 heck = ">=0.4.1, <0.6"
 
-[dev-dependencies]
-macrotest = "1.0.10"
-paste = "1"
+macrotest = { version = "1.0.10", optional = true }
 trybuild = "1.0.46"
 
 [lib]

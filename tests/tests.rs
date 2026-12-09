@@ -65,7 +65,7 @@
 //!
 //! ### `tests/expand/*.rs`
 //!
-//!  - Run with `trybuild`, and expected to pass.
+//!  - Run with [`trybuild`], and expected to pass.
 //!  - Expanded with `macrotest`, compared with `expand/*.expanded.rs`.
 //!
 //! Invoked from `tests/macrotest.rs`,
