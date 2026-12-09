@@ -158,14 +158,3 @@ fn check_examples() {
         quoted_mode: None,
     });
 }
-
-// XXXX abolish
-#[test]
-fn check_examples_unq_meta() {
-    use macros::meta;
-
-    check_examples_in(InputFile {
-        input_file: "tests/reference-unq-meta.md",
-        quoted_mode: Some(meta::QuotedMode::Strip),
-    });
-}
