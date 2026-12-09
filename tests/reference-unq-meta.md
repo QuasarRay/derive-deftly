@@ -1387,12 +1387,10 @@ Can be used as a number, or a tuple field name.
 
 All these features are available only in [**beta**].
 
-<!-- XXXX loop_index and for_loop_count examples very good any more -->
-
 #### Examples
 
- * `$( ${when not(fmeta(same_attrs))} $loop_index = $fname; )` for `Enum`: `0 = 0;`
- * `${for_loop_count fields not(fmeta(same_attrs))}` for `Enum`: `1`
+ * `$( ${when not(fmeta(exciting_attrs))} $loop_index = $fname; )` for `Enum`: `0 = 0; 1 = field_b; 2 = field_e; 3 = field_o;`
+ * `${for_loop_count fields not(fmeta(exciting_attrs))}` for `Enum`: `4`
  * `$( ${loop_exactly_1 "too few"} $fname )` for `Unit`: error, ``too few (in this data structure)``
  * `$( ${loop_exactly_1 "too many"} $fname )` for `Struct`: error, ``too many (first: in this field)``
  * `$( ${loop_exactly_1 "just right"} $fname )` for `Tuple`: `0`
@@ -1812,14 +1810,12 @@ See above for
 
 Available only in [**beta**].
 
-<!-- XXXX loop_... examples maybe not very good any more -->
-
 #### Examples
 
  * `$( $fname ${if not(loop_final) {, }} )` for `Struct`: `field, field_b`
  * `${concat $( ${when not(v_is_unit)} $vname ${if not(loop_final) {", "}} )}`: `"TupleVariant, NamedVariant"`
  * `$( ${when fmeta(same_attrs)} ${if loop_initial {let }} $fpatname ${if loop_final {;} else {,}} )` for `Unit`: `/*empty*/`
- * `$( ${when fmeta(same_attrs)} ${if loop_initial {let }} $fpatname ${if loop_final {;} else {,}} )` for `Enum`: `let f_field, f_field_b, f_field_e, f_field_o;`
+ * `$( ${when not(fmeta(exciting_attrs))} ${if loop_initial {let }} $fpatname ${if loop_final {;} else {,}} )` for `Enum`: `let f_field_b, f_field_e, f_field_o;`
 
 <div id="c:v_explicit_discriminant">
 
