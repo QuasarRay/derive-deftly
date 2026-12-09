@@ -6,7 +6,7 @@ license="MIT"
 authors=["Ian Jackson <ijackson@chiark.greenend.org.uk>",
          "and the contributors to Rust derive-deftly"]
 description="An easy way to write derive() macros"
-homepage = "https://gitlab.torproject.org/Diziet/rust-derive-deftly"
+homepage = "https://docs.rs/derive-deftly/latest/derive_deftly/"
 repository = "https://gitlab.torproject.org/Diziet/rust-derive-deftly"
 rust-version = "1.56"
 
