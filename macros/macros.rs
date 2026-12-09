@@ -570,7 +570,7 @@ pub fn derive_deftly(
 /// The module needs to be in Rust macro scope where it's `use`d.
 /// It does not need to be in scope for `derive` whose template uses it.
 /// (The module's definitions are bodily incorporated into the
-/// importing template (or module) macro_rules macro.)e
+/// importing template (or module) macro_rules macro.)
 ///
 /// ### Semver implications of `export`:
 ///

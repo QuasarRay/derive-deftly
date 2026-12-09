@@ -724,6 +724,9 @@ Accesses macro parameters passed via `#[deftly(...)]` attributes.
       and appear within the usual `( )`;
       this permits a block expression surrounded by only one pair of `{ }`.
 
+      How `NAME = "..."`  is interpreted is controlled by `quoted` (see below)
+      and the [`meta_quoted`](#eo:meta_quoted) template option.
+
     * **`ident`**:
       `VALUE` is parsed as an identifier (or keyword).
       (Within pasting, prefer `as str`, the default;
@@ -796,15 +799,15 @@ Accesses macro parameters passed via `#[deftly(...)]` attributes.
      For `as expr`,
      `NAME = "VALUE"` is forbidden,
      because it's ambiguous.
-     Users must write `NAME = ("VALUE")` or `NAME = VALUE`.
-
-     This can be helpful for transition to unquoted attribute values,
-     if expression(s) of string type are (possibly) expected, since
-     existing attributes would be silently misinterpreted by `quoted strip`.
+     To specify a string literal, users must write `NAME = ("..")` .
 
      This is the recommended mode for new templates,
      and should typically be set via the
      [`meta_quoted`](#eo:meta_quoted) template option.
+
+     `rigorous` can also be helpful for transitioning from `strip` to `retain`,
+     if expression(s) of string type are (possibly) expected, since
+     existing attributes would be silently misinterpreted by `retain`.
 
    * **`quoted strip`**:
 
@@ -823,7 +826,7 @@ Accesses macro parameters passed via `#[deftly(...)]` attributes.
      With `SYNTYPE`s other than `as expr`
      the quotes are always stripped and the contents reparsed.
 
-   The default can be overridden by the
+   A template-wide default can be set with the
    [`meta_quoted` template option](#eo:meta_quoted).
 
    With `SYNTYPE`s other than `as expr` and `as str`
@@ -1995,7 +1998,7 @@ which is used to implement the actual case changing.
 | `simply_lower_case`  |                                  |                                   | `simply_lowercase`    | anywhere; [**beta**] |
 | `simply_upper_case`  |                                  |                                   | `SIMPLY_UPPERCASE`    | anywhere; [**beta**] |
 | `kebab_case`         |                                  | `KebabCase`                       | `kebab-case`          | `${concat }`  |
-| `shouty_kebab_case`  |                                  | `ShoutyKebabCase`                 | `shouty-kebab-case`   | `${concat }`  |
+| `shouty_kebab_case`  |                                  | `ShoutyKebabCase`                 | `SHOUTY-KEBAB-CASE`   | `${concat }`  |
 | `title_case`         |                                  | `TitleCase`                       | `Title Case`          | `${concat }`  |
 | `train_case`         |                                  | `TrainCase`                       | `Train-Case`          | `${concat }`  |
 
