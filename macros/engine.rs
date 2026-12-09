@@ -276,6 +276,9 @@ impl<'c> Context<'c> {
     ///
     /// `Context` has multiple levels of references to values created
     /// here, so we can't easily provide `Context::new()`.
+    ///
+    /// `meta_quoted` is whether a global `meta_quoted` was supplied.
+    /// `call` will apply the default, `Strip`.
     pub fn call<T>(
         driver: &syn::DeriveInput,
         template_crate: &syn::Path,
@@ -334,6 +337,8 @@ impl<'c> Context<'c> {
             pfields: &pvariants[0].pfields,
             index: 0,
         });
+
+        let meta_quoted = meta_quoted.unwrap_or(meta::QuotedMode::Strip);
 
         let any_error_occurred = Cell::new(Ok(()));
 

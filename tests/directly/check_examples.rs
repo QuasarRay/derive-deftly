@@ -159,15 +159,13 @@ fn check_examples() {
     });
 }
 
+// XXXX abolish
 #[test]
 fn check_examples_unq_meta() {
     use macros::meta;
 
     check_examples_in(InputFile {
         input_file: "tests/reference-unq-meta.md",
-        quoted_mode: Some(meta::QuotedMode {
-            mode: meta::QuotedModeMode::Strip,
-            beta: macros::beta::Enabled {},
-        }),
+        quoted_mode: Some(meta::QuotedMode::Strip),
     });
 }

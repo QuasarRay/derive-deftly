@@ -429,17 +429,14 @@ impl DdOptions {
         })
     }
 
+    // XXXX make infallible and tidy
     pub fn meta_quoted_default(
         &self,
     ) -> syn::Result<Option<meta::QuotedMode>> {
-        #[allow(unused)] // unused if beta compiled out
         self.meta_quoted
             .map(|spec| {
-                let beta = self.beta_enabled.expect(
-                    "beta should have been checked during option parsing",
-                );
                 let mode = spec.value;
-                Ok(meta::QuotedMode { mode, beta })
+                Ok(mode)
             })
             .transpose()
     }
