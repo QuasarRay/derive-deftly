@@ -1995,7 +1995,7 @@ which is used to implement the actual case changing.
 | `simply_lower_case`  |                                  |                                   | `simply_lowercase`    | anywhere; [**beta**] |
 | `simply_upper_case`  |                                  |                                   | `SIMPLY_UPPERCASE`    | anywhere; [**beta**] |
 | `kebab_case`         |                                  | `KebabCase`                       | `kebab-case`          | `${concat }`  |
-| `shouty_kebab_case`  |                                  | `ShoutyKebabCase`                 | `shouty-kebab-case`   | `${concat }`  |
+| `shouty_kebab_case`  |                                  | `ShoutyKebabCase`                 | `SHOUTY-KEBAB-CASE`   | `${concat }`  |
 | `title_case`         |                                  | `TitleCase`                       | `Title Case`          | `${concat }`  |
 | `train_case`         |                                  | `TrainCase`                       | `Train-Case`          | `${concat }`  |
 
