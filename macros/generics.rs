@@ -310,10 +310,10 @@ impl Parse for SubstImpl {
             None
         };
 
-        macro_rules! parse_if_keyword { { $kw:ident } => {
+        macro_rules! parse_if_keyword { { $kw:ident, $ty:ty } => {
             if input.peek(Token![$kw]) {
                 let kw: Token![$kw] = input.parse()?;
-                let value = input.parse::<TemplateUntilKeyword>()?;
+                let value = input.parse::<$ty>()?;
                 Some((kw, value))
             } else {
                 None
@@ -328,7 +328,7 @@ impl Parse for SubstImpl {
         };
 
         let self_ = if let Some((for_, self_)) =
-            parse_if_keyword!(for)
+            parse_if_keyword!(for, TemplateUntilKeyword)
         {
             if self_.is_empty() {
                 Err(for_.error("expected type after `for`"))?;
@@ -338,7 +338,7 @@ impl Parse for SubstImpl {
             None
         };
 
-        let where_ = parse_if_keyword!(where);
+        let where_ = parse_if_keyword!(where, TemplateUntilKeyword);
 
         if !input.is_empty() {
             let kw: IdentAny = input
