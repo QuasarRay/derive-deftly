@@ -496,7 +496,7 @@ and then placed in the appropriate part of the resulting `$impl`.
 `GENERICS` is terminated by the closing `>`.
 `TRAIT` and `TYPE` are terminated by the `for` and `where` keywords,
 and may not contain other unbracketed keywords except
-`self` `super` `crate` `dyn` `fn` `mut` `Self`.
+`crate` `dyn` `fn` `mut` `Self` `self` `super`.
 `WHERES` is the rest of the contents.
 
 Available only in [**beta**].
