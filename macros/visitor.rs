@@ -115,7 +115,10 @@ impl UniformlyAnalysable for ExplicitError {
     fn impl_analyse<V: Visitor>(&self, v: &mut V) -> Result<(), V::E> {
         let ExplicitError { message, span } = self;
 
-        message.analyse(v)?;
+        match message {
+            Either::Left(m) => m.analyse(v)?,
+            Either::Right::<_, beta::Enabled>(_) => {}
+        }
         if let Some((span, _)) = span {
             span.analyse(v)?;
         }

@@ -416,7 +416,12 @@ where
             SD::findex(..) => do_index(out, ctx?.field(&kw_span)?.index)?,
 
             SD::Xmeta(sm) => do_meta(sm, out, sm.pmetas(ctx?, kw_span)?)?,
-            SD::error(e, _) => e.throw(gctx, kw_span, gctx.error_loc())?,
+            SD::error(e, _) => e.throw(
+                gctx,
+                kw_span,
+                gctx.error_loc(),
+                format_args!("explicit error thrown by derive"),
+            )?,
 
             SD::Vis(vis, at) => {
                 out.append_tokens(at, vis.syn_vis(ctx?, kw_span)?)?
@@ -641,8 +646,22 @@ impl ExplicitError {
         gctx: GeneralContext<'c>,
         kw_span: Span,
         gctx_locs: impl IntoIterator<Item = ErrorLoc<'l>> + 'l,
+        def_message: fmt::Arguments<'_>,
     ) -> Result<T, syn::Error> {
-        let message = self.message.expand_to_lit(kw_span, gctx)?;
+        let message_loc;
+        let message_string;
+
+        match &self.message {
+            Either::Left(message) => {
+                let message = message.expand_to_lit(kw_span, gctx)?;
+                message_loc = (message.span(), "template error message");
+                message_string = message.value();
+            }
+            Either::Right::<_, beta::Enabled>(_) => {
+                message_loc = (kw_span, "template error check");
+                message_string = def_message.to_string();
+            }
+        }
 
         let explicit_loc = self
             .span
@@ -659,7 +678,6 @@ impl ExplicitError {
             })
             .transpose()?;
 
-        let message_loc = (message.span(), "template error message");
         let locs = chain!(
             explicit_loc.as_ref().map(|(s, f)| (*s, &**f)),
             gctx_locs.into_iter().map(|l| l), // lifetime fu
@@ -667,7 +685,7 @@ impl ExplicitError {
         )
         .collect_vec();
 
-        Err(locs.error(message.value()))
+        Err(locs.error(message_string))
     }
 }
 

@@ -253,7 +253,8 @@ pub type DefCondBody = Box<Condition>;
 
 #[derive(Debug)]
 pub struct ExplicitError {
-    pub message: Argument<concat::Accumulator>,
+    // When stabilising message optionality, replace Either with Option
+    pub message: Either<Argument<concat::Accumulator>, beta::Enabled>,
     pub span: Option<(Argument, beta::Enabled)>,
 }
 
@@ -1224,7 +1225,7 @@ impl ExplicitError {
     fn parse(input: ParseStream, kw_span: Span) -> syn::Result<Self> {
         let la = input.lookahead1();
 
-        if la.peek(syn::LitStr) {
+        let (message, span) = if la.peek(syn::LitStr) {
             let message: syn::LitStr = input.parse()?;
             if message.suffix() != "" {
                 return Err(message.error("suffix forbidden on error string"));
@@ -1233,24 +1234,36 @@ impl ExplicitError {
                 elements: vec![TE::LitStr(message)],
                 allow_recursive_parse: (),
             });
-            Ok(ExplicitError {
-                message,
-                span: None,
-            })
+            (Some(message), None)
         } else if la.peek(Ident::peek_any) {
             let beta_ok = beta::Enabled::new_for_syntax(input.span())?;
             let parsed = ParseUsingSubkeywords::parse(input, kw_span)?;
             let ExplicitErrorNamedArgs { message, span } = parsed;
 
-            let message = message.ok_or_else(|| {
-                kw_span.error("${error} needs `message=` argument")
-            })?;
             let span = span.map(|span| (span, beta_ok));
-
-            Ok(ExplicitError { message, span })
+            (message, span)
+        } else if input.is_empty() {
+            (None, None)
         } else {
-            Err(la.error())
-        }
+            return Err(la.error());
+        };
+
+        let message = match message {
+            Some(y) => Either::Left(y),
+            None => Either::Right(
+                beta::Enabled::new_for_syntax(input.span()).map_err(
+                    |std_beta_error| {
+                        let mut e = kw_span.error(
+                            "omitting the error message is a beta feature",
+                        );
+                        e.combine(std_beta_error);
+                        e
+                    },
+                )?,
+            ),
+        };
+
+        Ok(ExplicitError { message, span })
     }
 }
 

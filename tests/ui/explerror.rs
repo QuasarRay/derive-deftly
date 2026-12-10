@@ -19,6 +19,7 @@ derive_deftly_adhoc! {
 
 define_derive_deftly! {
     Throws beta_deftly:
+    $error
     ${error message="just from Throws"}
     $( ${error message="from Throw at ftype" span=$ftype} )
 }

@@ -477,8 +477,14 @@ where
             .expect("repetition iterated more than 2^32 times");
 
         if let Some((e1_span, e1_error)) = &self.exactly_1 {
+            let expected_msg = "expected one (relevant) element";
             if yes_count == 0 {
-                e1_error.throw(ctx.as_general(), *e1_span, [ctx.error_loc()])
+                e1_error.throw(
+                    ctx.as_general(),
+                    *e1_span,
+                    [ctx.error_loc()],
+                    format_args!("{}, found none", expected_msg),
+                )
             } else if yes_count == 1 {
                 Ok(())
             } else {
@@ -507,6 +513,7 @@ where
                         let b = b.as_ref().expect("all added");
                         (b.0, &*b.1)
                     }),
+                    format_args!("{}, found {}", expected_msg, yes_count),
                 )
             }
             .unwrap_or_else(|e| out.record_error(e));
