@@ -240,7 +240,7 @@ If your MR branch fails the clippy job, you can repro locally with:
 ```text
 rustup toolchain add 1.100
 rustup component add clippy
-cargo +1.93 clippy --locked --workspace --all-features
+cargo +1.100.0 clippy --locked --workspace --all-features
 ```
 
 ### Updating the pinned clippy (housekeeping task)
