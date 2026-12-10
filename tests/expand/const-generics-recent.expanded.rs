@@ -58,7 +58,7 @@ struct Nodefs<'l, 'z: 'l, const KM: usize, ZM, ZD, const KD: usize, T, const N: 
     d: Defs<'l, 'z, KM, ZM, ZD, KD, T, N>,
 }
 struct NoGens;
-impl<S> Trait<S> for (Box<&'static String>)
+impl<S> Trait<S> for Box<&'static String>
 where
     S: 'static,
 {}
