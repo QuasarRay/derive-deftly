@@ -327,7 +327,9 @@ impl Parse for SubstImpl {
             Some(trait_)
         };
 
-        let self_ = if let Some((for_, self_)) = parse_if_keyword!(for) {
+        let self_ = if let Some((for_, self_)) =
+            parse_if_keyword!(for)
+        {
             if self_.is_empty() {
                 Err(for_.error("expected type after `for`"))?;
             }
