@@ -57,6 +57,22 @@ or via the [account request form].
 
 ## Changelog
 
+### 1.17.0 - 2026-12-10
+
+#### Breaking changes to beta features
+
+ * BETA: `${impl where ...}` now treats all the rest of the `$impl` body
+   as where clauses, and no longer respans `( )` there.
+
+#### Added
+
+ * BETA: `$error` and `$loop_exactly_1`: supplying message is optional.
+ * BETA: `$impl` `TRAIT` and `TYPE` can now contain `const` and `static`.
+
+#### Improved
+
+ * CI: Routine updates for pinned Nightly Rust and cargo-expand.
+
 ### 1.16.0 - 2026-12-09
 
 #### Added
