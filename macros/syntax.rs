@@ -1224,7 +1224,7 @@ impl ExplicitError {
     fn parse(input: ParseStream, kw_span: Span) -> syn::Result<Self> {
         let la = input.lookahead1();
 
-        if la.peek(syn::LitStr) {
+        let (message, span) = if la.peek(syn::LitStr) {
             let message: syn::LitStr = input.parse()?;
             if message.suffix() != "" {
                 return Err(message.error("suffix forbidden on error string"));
@@ -1233,10 +1233,7 @@ impl ExplicitError {
                 elements: vec![TE::LitStr(message)],
                 allow_recursive_parse: (),
             });
-            Ok(ExplicitError {
-                message,
-                span: None,
-            })
+            (message, None)
         } else if la.peek(Ident::peek_any) {
             let beta_ok = beta::Enabled::new_for_syntax(input.span())?;
             let parsed = ParseUsingSubkeywords::parse(input, kw_span)?;
@@ -1247,10 +1244,11 @@ impl ExplicitError {
             })?;
             let span = span.map(|span| (span, beta_ok));
 
-            Ok(ExplicitError { message, span })
+            (message, span)
         } else {
-            Err(la.error())
-        }
+            return Err(la.error());
+        };
+        Ok(ExplicitError { message, span })
     }
 }
 
