@@ -50,24 +50,3 @@ error: no conditions matched, and no else clause (select1 expansion)
    |
 39 |             ${select1
    |               ^^^^^^^
-
-error[E0433]: failed to resolve: use of undeclared type `Left`
-  --> ui/badselect1.rs:48:33
-   |
-48 |     assert_eq!(format!("{:?}", &Left::default()), "Left { a: 0 }",)
-   |                                 ^^^^ use of undeclared type `Left`
-   |
-help: there is an enum variant `core::fmt::Alignment::Left` and 4 others; try using the variant's enum
-   |
-48 -     assert_eq!(format!("{:?}", &Left::default()), "Left { a: 0 }",)
-48 +     assert_eq!(format!("{:?}", &core::fmt::Alignment::default()), "Left { a: 0 }",)
-   |
-48 -     assert_eq!(format!("{:?}", &Left::default()), "Left { a: 0 }",)
-48 +     assert_eq!(format!("{:?}", &itertools::Either::default()), "Left { a: 0 }",)
-   |
-48 -     assert_eq!(format!("{:?}", &Left::default()), "Left { a: 0 }",)
-48 +     assert_eq!(format!("{:?}", &itertools::EitherOrBoth::default()), "Left { a: 0 }",)
-   |
-48 -     assert_eq!(format!("{:?}", &Left::default()), "Left { a: 0 }",)
-48 +     assert_eq!(format!("{:?}", &std::fmt::Alignment::default()), "Left { a: 0 }",)
-   |

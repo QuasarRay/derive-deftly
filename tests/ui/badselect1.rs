@@ -44,6 +44,4 @@ derive_deftly_adhoc! {
     }
 }
 
-fn main() {
-    assert_eq!(format!("{:?}", &Left::default()), "Left { a: 0 }",)
-}
+fn main() {}
