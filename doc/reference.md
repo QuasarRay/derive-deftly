@@ -1377,7 +1377,7 @@ All these features are available only in [**beta**].
  * `$( ${when not(fmeta(exciting_attrs))} $loop_index = $fname; )` for `Enum`: `0 = 0; 1 = field_b; 2 = field_e; 3 = field_o;`
  * `${for_loop_count fields not(fmeta(exciting_attrs))}` for `Enum`: `4`
  * `$( ${loop_exactly_1 "too few"} $fname )` for `Unit`: error, ``too few (in this data structure)``
- * `$( ${loop_exactly_1 "too many"} $fname )` for `Struct`: error, ``too many (first: in this field)``
+ * `$( $loop_exactly_1 $fname )` for `Struct`: error, ``expected one (relevant) element, found 2 (first: in this field)``
  * `$( ${loop_exactly_1 "just right"} $fname )` for `Tuple`: `0`
 
 <div id="x:v_explicit_discriminant">
@@ -1583,7 +1583,7 @@ const ALL_STRUCT_FIELDS: StructFields = {
 </div>
 
  * `${error "message"}`: equivalent to `${error message="message"}`.
- * `${error message=MESSAGE [span=SPAN]}`,
+ * `${error [message=MESSAGE] [span=SPAN]}`,
    using the usual
 [syntax for named arguments](#named-and-positional-template-arguments-to-expansions-and-conditions).
 
@@ -1594,6 +1594,10 @@ This can be used anywhere a derive-deftly expansion is allowed;
 which, like any Rust macro, is permitted only in certain syntactic contexts).
 
 `MESSAGE` must be valid within [`${concat }`](#x:concat).
+
+If `MESSAGE` is not supplied, a fairly vague message will be used.
+This is not recommended for public templates.
+Also, omitting the `MESSAGE` is a [**beta**] feature.
 
 #### Spans (locations at which the error is reported)
 
@@ -1620,6 +1624,7 @@ and distinguish them by appending notes in the form `" (LOCATION)"`.
  * `${error message="as arg"}`: error, ``as arg``
  * `${error message="with span" span=$ftype}`: error, ``with span``
  * `${error message=${concat "bad " ${tmeta(simple) as str}}}` for `Unit`: error, ``bad String``
+ * `$error`: error, ``explicit error thrown by derive``
 
 ## Conditions
 
