@@ -85,15 +85,15 @@ error: too few (in this data structure)
 53 | |
 54 | |     $(
 ...  |
-77 | | }
+84 | | }
    | |_- in this macro invocation
    |
    = note: this error originates in the macro `derive_deftly_driver_NotExactly1` which comes from the expansion of the macro `derive_deftly_adhoc` (in Nightly builds, run with -Z macro-backtrace for more info)
 
 error: too few (template error message)
-  --> ui/badcontext.rs:61:26
+  --> ui/badcontext.rs:65:26
    |
-61 |         ${loop_exactly_1 "too few"}
+65 |         ${loop_exactly_1 "too few"}
    |                          ^^^^^^^^^
 
 error: too many (first: in this variant)
@@ -107,7 +107,7 @@ error: too many (first: in this variant)
 53 | |
 54 | |     $(
 ...  |
-77 | | }
+84 | | }
    | |_- in this macro invocation
    |
    = note: this error originates in the macro `derive_deftly_driver_NotExactly1` which comes from the expansion of the macro `derive_deftly_adhoc` (in Nightly builds, run with -Z macro-backtrace for more info)
@@ -123,15 +123,15 @@ error: too many (second: in this variant)
 53 | |
 54 | |     $(
 ...  |
-77 | | }
+84 | | }
    | |_- in this macro invocation
    |
    = note: this error originates in the macro `derive_deftly_driver_NotExactly1` which comes from the expansion of the macro `derive_deftly_adhoc` (in Nightly builds, run with -Z macro-backtrace for more info)
 
 error: too many (template error message)
-  --> ui/badcontext.rs:65:26
+  --> ui/badcontext.rs:72:26
    |
-65 |         ${loop_exactly_1 "too many"}
+72 |         ${loop_exactly_1 "too many"}
    |                          ^^^^^^^^^^
 
 error: too many, spanned (reported by template)
@@ -145,7 +145,7 @@ error: too many, spanned (reported by template)
 53 | |
 54 | |     $(
 ...  |
-77 | | }
+84 | | }
    | |_- in this macro invocation
    |
    = note: this error originates in the macro `derive_deftly_driver_NotExactly1` which comes from the expansion of the macro `derive_deftly_adhoc` (in Nightly builds, run with -Z macro-backtrace for more info)
@@ -161,7 +161,7 @@ error: too many, spanned (first: in this variant)
 53 | |
 54 | |     $(
 ...  |
-77 | | }
+84 | | }
    | |_- in this macro invocation
    |
    = note: this error originates in the macro `derive_deftly_driver_NotExactly1` which comes from the expansion of the macro `derive_deftly_adhoc` (in Nightly builds, run with -Z macro-backtrace for more info)
@@ -177,15 +177,15 @@ error: too many, spanned (second: in this variant)
 53 | |
 54 | |     $(
 ...  |
-77 | | }
+84 | | }
    | |_- in this macro invocation
    |
    = note: this error originates in the macro `derive_deftly_driver_NotExactly1` which comes from the expansion of the macro `derive_deftly_adhoc` (in Nightly builds, run with -Z macro-backtrace for more info)
 
 error: too many, spanned (template error message)
-  --> ui/badcontext.rs:74:34
+  --> ui/badcontext.rs:81:34
    |
-74 |         ${loop_exactly_1 message="too many, spanned" span=$tgens}
+81 |         ${loop_exactly_1 message="too many, spanned" span=$tgens}
    |                                  ^^^^^^^^^^^^^^^^^^^
 
 error: cannot find macro `derive_deftly_template_FieldNames` in this scope

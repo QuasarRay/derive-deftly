@@ -77,50 +77,52 @@ error: spanned at ftype for field (template error message)
    |                                 ^^^^^^^^^^^^^^^^^^^^^^^
 
 error: just from Throws (in this data structure)
-  --> ui/explerror.rs:27:1
+  --> ui/explerror.rs:28:1
    |
-27 | / #[derive_deftly(Throws)]
-28 | | struct Struct2 {
-29 | |     field2: u32,
-30 | | }
+28 | / #[derive_deftly(Throws)]
+29 | | struct Struct2 {
+30 | |     field2: u32,
+31 | | }
    | |_^
 
 error: just from Throws (template error message)
-  --> ui/explerror.rs:22:21
+  --> ui/explerror.rs:23:21
    |
 20 | / define_derive_deftly! {
 21 | |     Throws beta_deftly:
-22 | |     ${error message="just from Throws"}
+22 | |
+23 | |     ${error message="just from Throws"}
    | |                     ^^^^^^^^^^^^^^^^^^
-23 | |     $( ${error message="from Throw at ftype" span=$ftype} )
-24 | | }
+24 | |     $( ${error message="from Throw at ftype" span=$ftype} )
+25 | | }
    | |_- this error originates in the macro `derive_deftly_template_Throws` which comes from the expansion of the derive macro `Deftly`
-25 |
-26 |   #[derive(Deftly)]
+26 |
+27 |   #[derive(Deftly)]
    |            ------ in this derive macro expansion
 
 error: from Throw at ftype (reported by Throws)
-  --> ui/explerror.rs:29:13
+  --> ui/explerror.rs:30:13
    |
-29 |     field2: u32,
+30 |     field2: u32,
    |             ^^^
 
 error: from Throw at ftype (in this field)
-  --> ui/explerror.rs:29:5
+  --> ui/explerror.rs:30:5
    |
-29 |     field2: u32,
+30 |     field2: u32,
    |     ^^^^^^^^^^^
 
 error: from Throw at ftype (template error message)
-  --> ui/explerror.rs:23:24
+  --> ui/explerror.rs:24:24
    |
 20 | / define_derive_deftly! {
 21 | |     Throws beta_deftly:
-22 | |     ${error message="just from Throws"}
-23 | |     $( ${error message="from Throw at ftype" span=$ftype} )
+22 | |
+23 | |     ${error message="just from Throws"}
+24 | |     $( ${error message="from Throw at ftype" span=$ftype} )
    | |                        ^^^^^^^^^^^^^^^^^^^^^
-24 | | }
+25 | | }
    | |_- this error originates in the macro `derive_deftly_template_Throws` which comes from the expansion of the derive macro `Deftly`
-25 |
-26 |   #[derive(Deftly)]
+26 |
+27 |   #[derive(Deftly)]
    |            ------ in this derive macro expansion
