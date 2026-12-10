@@ -54,7 +54,7 @@ derive_deftly_adhoc! {
     ${impl<>
       Trait::<(for <'x> fn(&'x u32))>
       for (for <'x> fn(&'x u32))
-      where Box::<(for <'x> fn(&'x u32))>: Sync
+      where Box::<for <'x> fn(&'x u32)>: Sync
     } {}
 
     ${define GENS_MIXTURE {

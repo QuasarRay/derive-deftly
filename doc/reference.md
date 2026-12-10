@@ -494,9 +494,10 @@ Each of the input pieces `GENERICS`, `TRAIT`, `TYPE` and `WHERES`
 is a template which is expanded,
 and then placed in the appropriate part of the resulting `$impl`.
 `GENERICS` is terminated by the closing `>`.
-`TRAIT`, `TYPE` and `WHERES` are terminated by the `for` and `where` keywords,
+`TRAIT` and `TYPE` are terminated by the `for` and `where` keywords,
 and may not contain other unbracketed keywords except
 `self` `super` `crate` `dyn` `fn` `mut` `Self`.
+`WHERES` is the rest of the contents.
 
 Available only in [**beta**].
 

@@ -37,7 +37,7 @@ where
 {}
 impl Trait<(for<'x> fn(&'x u32))> for (for<'x> fn(&'x u32))
 where
-    Box<(for<'x> fn(&'x u32))>: Sync,
+    Box<for<'x> fn(&'x u32)>: Sync,
 {}
 struct Defs<
     'l,
