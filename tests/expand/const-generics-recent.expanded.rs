@@ -62,6 +62,7 @@ impl<S> Trait<S> for Box<&'static String>
 where
     S: 'static,
 {}
+const _: &str = "impl < > (mod any old garbage in parens) for { mod any old garbage in braces }\nwhere mod any old garbage";
 fn main() {
     let _: Option<Enum> = None;
     let _ = Enum::Unit::<u8, 3>;

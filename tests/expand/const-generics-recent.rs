@@ -77,6 +77,14 @@ derive_deftly_adhoc! {
     struct NoGens<${gens_collate ,,,,}>;
 
     ${impl<S> Trait<S> for Box<&'static String> where S: 'static} {}
+
+    ${define IMPL_PASSTHROUGH {
+        ${impl<> // <..> parsed as generics, not token soup, so not tested here
+          (mod any old garbage in parens)
+          for {mod any old garbage in braces}
+            where mod any old garbage}
+    }}
+    const _: &str = stringify!($IMPL_PASSTHROUGH);
 }
 
 fn main() {

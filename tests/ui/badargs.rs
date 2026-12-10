@@ -42,4 +42,9 @@ derive_deftly_adhoc! {
     ${if approx_equal(1,2,3) {}}
 }
 
+derive_deftly_adhoc! { DataType beta_deftly: ${impl < unmatched} }
+derive_deftly_adhoc! { DataType beta_deftly: ${impl unmatched >} }
+derive_deftly_adhoc! { DataType beta_deftly: ${impl mod} }
+derive_deftly_adhoc! { DataType beta_deftly: ${impl Trait for K mod} }
+
 fn main() {}
