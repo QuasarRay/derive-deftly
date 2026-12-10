@@ -54,7 +54,7 @@ derive_deftly_adhoc! {
     ${impl<>
       Trait::<(for <'x> fn(&'x u32))>
       for (for <'x> fn(&'x u32))
-      where Box::<(for <'x> fn(&'x u32))>: Sync
+      where Box::<for <'x> fn(&'x u32)>: Sync
     } {}
 
     ${define GENS_MIXTURE {
@@ -75,6 +75,16 @@ derive_deftly_adhoc! {
     }
 
     struct NoGens<${gens_collate ,,,,}>;
+
+    ${impl<S> Trait<S> for Box<&'static String> where S: 'static} {}
+
+    ${define IMPL_PASSTHROUGH {
+        ${impl<> // <..> parsed as generics, not token soup, so not tested here
+          (mod any old garbage in parens)
+          for {mod any old garbage in braces}
+            where mod any old garbage}
+    }}
+    const _: &str = stringify!($IMPL_PASSTHROUGH);
 }
 
 fn main() {

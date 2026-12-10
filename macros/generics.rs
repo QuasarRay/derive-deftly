@@ -287,7 +287,10 @@ pub struct SubstImpl {
     /// `${impl ... where WHERES}`
     ///
     /// Default is `$twheres`
-    pub where_: Option<(Token![where], TemplateUntilKeyword)>,
+    ///
+    /// This needs to eat the rest of the input, because the user
+    /// might not be able to parenthesise it to protect keywords.
+    pub where_: Option<(Token![where], Template<TokenAccumulator>)>,
 }
 
 #[derive(Debug)]
@@ -310,10 +313,10 @@ impl Parse for SubstImpl {
             None
         };
 
-        macro_rules! parse_if_keyword { { $kw:ident } => {
+        macro_rules! parse_if_keyword { { $kw:ident, $ty:ty } => {
             if input.peek(Token![$kw]) {
                 let kw: Token![$kw] = input.parse()?;
-                let value = input.parse::<TemplateUntilKeyword>()?;
+                let value = input.parse::<$ty>()?;
                 Some((kw, value))
             } else {
                 None
@@ -327,7 +330,9 @@ impl Parse for SubstImpl {
             Some(trait_)
         };
 
-        let self_ = if let Some((for_, self_)) = parse_if_keyword!(for) {
+        let self_ = if let Some((for_, self_)) =
+            parse_if_keyword!(for, TemplateUntilKeyword)
+        {
             if self_.is_empty() {
                 Err(for_.error("expected type after `for`"))?;
             }
@@ -336,7 +341,7 @@ impl Parse for SubstImpl {
             None
         };
 
-        let where_ = parse_if_keyword!(where);
+        let where_ = parse_if_keyword!(where, Template<_>);
 
         if !input.is_empty() {
             let kw: IdentAny = input
@@ -401,7 +406,7 @@ impl SubstImpl {
 
         if let Some((where_kw, where_)) = where_ {
             out.append(where_kw);
-            where_.0.expand(gctx, out);
+            where_.expand(gctx, out);
         } else if let Some(clause) = &ctx.top.generics.where_clause {
             // note similar code in `$twheres` in expand.rs
             out.append(clause.where_token);
@@ -438,6 +443,15 @@ impl UniformlyAnalysable for SubstImpl {
 
 //----- TemplateUntilKeyword -----
 
+/// `TRAIT` and `TYPE` in `$impl`
+///
+/// Parse the input until the next keyword that isn't an "allowed" one.
+/// If that keyword is a keyword understood by `$impl`, fine -
+/// otherwise we'll then get an unknown keyword error.
+///
+/// If the user needs to pass a keyword that we haven't allowed,
+/// they can put the whole trait or type inside `( )`,
+/// which is always legal.
 #[derive(Debug)]
 pub struct TemplateUntilKeyword(Template<TokenAccumulator>);
 
@@ -468,7 +482,7 @@ impl SpecialParseContext for StopAtKeyword {
             // used in paths
             self super crate
             // used in types we might be implementing some trait of ours for
-            dyn fn mut Self
+            const dyn fn mut Self static
         }
 
         // is a keyword, stop parsing
