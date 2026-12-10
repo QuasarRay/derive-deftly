@@ -416,7 +416,11 @@ where
             SD::findex(..) => do_index(out, ctx?.field(&kw_span)?.index)?,
 
             SD::Xmeta(sm) => do_meta(sm, out, sm.pmetas(ctx?, kw_span)?)?,
-            SD::error(e, _) => e.throw(gctx, kw_span, gctx.error_loc())?,
+            SD::error(e, _) => e.throw(
+                gctx,
+                kw_span,
+                gctx.error_loc(),
+            )?,
 
             SD::Vis(vis, at) => {
                 out.append_tokens(at, vis.syn_vis(ctx?, kw_span)?)?

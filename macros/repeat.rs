@@ -478,7 +478,11 @@ where
 
         if let Some((e1_span, e1_error)) = &self.exactly_1 {
             if yes_count == 0 {
-                e1_error.throw(ctx.as_general(), *e1_span, [ctx.error_loc()])
+                e1_error.throw(
+                    ctx.as_general(),
+                    *e1_span,
+                    [ctx.error_loc()],
+                )
             } else if yes_count == 1 {
                 Ok(())
             } else {
