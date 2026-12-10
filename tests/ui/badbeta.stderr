@@ -4,6 +4,25 @@ error: beta derive-deftly feature used, without `beta_deftly` template option
 15 |     $require_beta
    |      ^^^^^^^^^^^^
 
+error: omitting the error message is a beta feature
+  --> ui/badbeta.rs:16:6
+   |
+16 |     $error
+   |      ^^^^^
+
+error: beta derive-deftly feature used, without `beta_deftly` template option
+  --> ui/badbeta.rs:12:1
+   |
+12 | / define_derive_deftly! {
+13 | |     Break:
+14 | |
+15 | |     $require_beta
+16 | |     $error
+17 | | }
+   | |_^
+   |
+   = note: this error originates in the macro `define_derive_deftly` (in Nightly builds, run with -Z macro-backtrace for more info)
+
 error: beta derive-deftly feature used, without `beta_deftly` template option
   --> ui/badbeta.rs:22:6
    |

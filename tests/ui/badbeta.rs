@@ -13,7 +13,7 @@ define_derive_deftly! {
     Break:
 
     $require_beta
-
+    $error
 }
 
 derive_deftly_adhoc! {

@@ -76,6 +76,30 @@ error: spanned at ftype for field (template error message)
 17 |     $( ${error message=${concat "spanned at ftype for " $fname} span=$ftype} )
    |                                 ^^^^^^^^^^^^^^^^^^^^^^^
 
+error: explicit error thrown by derive (in this data structure)
+  --> ui/explerror.rs:28:1
+   |
+28 | / #[derive_deftly(Throws)]
+29 | | struct Struct2 {
+30 | |     field2: u32,
+31 | | }
+   | |_^
+
+error: explicit error thrown by derive (template error check)
+  --> ui/explerror.rs:22:6
+   |
+20 | / define_derive_deftly! {
+21 | |     Throws beta_deftly:
+22 | |     $error
+   | |      ^^^^^
+23 | |     ${error message="just from Throws"}
+24 | |     $( ${error message="from Throw at ftype" span=$ftype} )
+25 | | }
+   | |_- this error originates in the macro `derive_deftly_template_Throws` which comes from the expansion of the derive macro `Deftly`
+26 |
+27 |   #[derive(Deftly)]
+   |            ------ in this derive macro expansion
+
 error: just from Throws (in this data structure)
   --> ui/explerror.rs:28:1
    |
@@ -90,7 +114,7 @@ error: just from Throws (template error message)
    |
 20 | / define_derive_deftly! {
 21 | |     Throws beta_deftly:
-22 | |
+22 | |     $error
 23 | |     ${error message="just from Throws"}
    | |                     ^^^^^^^^^^^^^^^^^^
 24 | |     $( ${error message="from Throw at ftype" span=$ftype} )
@@ -117,7 +141,7 @@ error: from Throw at ftype (template error message)
    |
 20 | / define_derive_deftly! {
 21 | |     Throws beta_deftly:
-22 | |
+22 | |     $error
 23 | |     ${error message="just from Throws"}
 24 | |     $( ${error message="from Throw at ftype" span=$ftype} )
    | |                        ^^^^^^^^^^^^^^^^^^^^^
