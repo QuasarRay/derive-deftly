@@ -420,6 +420,7 @@ where
                 gctx,
                 kw_span,
                 gctx.error_loc(),
+                format_args!("explicit error thrown by derive"),
             )?,
 
             SD::Vis(vis, at) => {
@@ -645,15 +646,20 @@ impl ExplicitError {
         gctx: GeneralContext<'c>,
         kw_span: Span,
         gctx_locs: impl IntoIterator<Item = ErrorLoc<'l>> + 'l,
+        def_message: fmt::Arguments<'_>,
     ) -> Result<T, syn::Error> {
         let message_loc;
         let message_string;
 
         match &self.message {
-            message => {
+            Either::Left(message) => {
                 let message = message.expand_to_lit(kw_span, gctx)?;
                 message_loc = (message.span(), "template error message");
                 message_string = message.value();
+            }
+            Either::Right::<_, beta::Enabled>(_) => {
+                message_loc = (kw_span, "template error check");
+                message_string = def_message.to_string();
             }
         }
 
