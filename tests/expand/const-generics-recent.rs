@@ -75,6 +75,8 @@ derive_deftly_adhoc! {
     }
 
     struct NoGens<${gens_collate ,,,,}>;
+
+    ${impl<S> Trait<S> for (Box<&'static String>) where S: 'static} {}
 }
 
 fn main() {

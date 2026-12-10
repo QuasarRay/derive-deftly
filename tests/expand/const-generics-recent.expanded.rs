@@ -58,6 +58,10 @@ struct Nodefs<'l, 'z: 'l, const KM: usize, ZM, ZD, const KD: usize, T, const N: 
     d: Defs<'l, 'z, KM, ZM, ZD, KD, T, N>,
 }
 struct NoGens;
+impl<S> Trait<S> for (Box<&'static String>)
+where
+    S: 'static,
+{}
 fn main() {
     let _: Option<Enum> = None;
     let _ = Enum::Unit::<u8, 3>;
