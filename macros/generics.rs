@@ -482,7 +482,7 @@ impl SpecialParseContext for StopAtKeyword {
             // used in paths
             self super crate
             // used in types we might be implementing some trait of ours for
-            dyn fn mut Self
+            const dyn fn mut Self static
         }
 
         // is a keyword, stop parsing
