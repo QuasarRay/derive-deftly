@@ -159,6 +159,17 @@ pub use tutils::*;
 #[allow(unused_imports)]
 use derive_deftly::{define_derive_deftly, derive_deftly_adhoc, Deftly};
 
+// These are only used in tests, which run with `#[cfg(test)]`.  But that's
+// what this whole crate is.  We could demote them to dev-dependencies but
+// macrotest is conditional and conditional dev-dependencies aren't supported
+// (and our MSRV can't cope with an dev-dep and feature with the same name) and
+// trybuild is used in a doc comment.  paste is used conditionally but
+// we don't want to recap its conditions.
+#[cfg(feature = "macrotest")]
+use macrotest as _;
+use paste as _;
+use trybuild as _;
+
 //---------- modules containing straightforwrad `#[test]` tests ----------
 
 #[cfg(test)]
