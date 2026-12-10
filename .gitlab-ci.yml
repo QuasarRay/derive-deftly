@@ -150,7 +150,7 @@ cargo-test:
     - .rust-nightly
     - .cache-cargo-install
   script:
-    - ./maint/via-cargo-install-in-ci cargo-expand --version=1.0.121 --features=prettyplease
+    - ./maint/via-cargo-install-in-ci cargo-expand --version=1.0.129 --features=prettyplease
     - maint/cargo-test-locked --workspace --all-features -- --skip directly::check_examples
 
 # Warning only, since this approach may be fragile and also the 
@@ -177,7 +177,7 @@ every-commit:
   script:
     - apt-get -y update
     - apt-get -y install libtoml-perl git
-    - ./maint/via-cargo-install-in-ci cargo-expand --version=1.0.67 --features=prettyplease
+    - ./maint/via-cargo-install-in-ci cargo-expand --version=1.0.129 --features=prettyplease
     - maint/for-every-commit maint/cargo-test-locked --workspace --all-features -- --skip directly::check_examples
 
 python3-mypy:
