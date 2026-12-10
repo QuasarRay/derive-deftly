@@ -14,7 +14,7 @@ pub struct ChannelsParams {
 #[automatically_derived]
 impl ::core::default::Default for ChannelsParams {
     #[inline]
-    fn default() -> ChannelsParams {
+    fn default() -> Self {
         ChannelsParams {
             padding_enable: ::core::default::Default::default(),
             padding_parameters: ::core::default::Default::default(),
@@ -35,10 +35,8 @@ impl ::core::fmt::Debug for ChannelsParamsUpdates {
     fn fmt(&self, f: &mut ::core::fmt::Formatter) -> ::core::fmt::Result {
         ::core::fmt::Formatter::debug_struct_field2_finish(
             f,
-            "ChannelsParamsUpdates",
-            "padding_enable",
+            "ChannelsParamsUpdates padding_enable padding_parameters",
             &self.padding_enable,
-            "padding_parameters",
             &&self.padding_parameters,
         )
     }
@@ -46,7 +44,7 @@ impl ::core::fmt::Debug for ChannelsParamsUpdates {
 #[automatically_derived]
 impl ::core::default::Default for ChannelsParamsUpdates {
     #[inline]
-    fn default() -> ChannelsParamsUpdates {
+    fn default() -> Self {
         ChannelsParamsUpdates {
             padding_enable: ::core::default::Default::default(),
             padding_parameters: ::core::default::Default::default(),
@@ -56,7 +54,7 @@ impl ::core::default::Default for ChannelsParamsUpdates {
 #[automatically_derived]
 impl ::core::clone::Clone for ChannelsParamsUpdates {
     #[inline]
-    fn clone(&self) -> ChannelsParamsUpdates {
+    fn clone(&self) -> Self {
         ChannelsParamsUpdates {
             padding_enable: ::core::clone::Clone::clone(&self.padding_enable),
             padding_parameters: ::core::clone::Clone::clone(&self.padding_parameters),
@@ -68,7 +66,7 @@ impl ::core::cmp::Eq for ChannelsParamsUpdates {
     #[inline]
     #[doc(hidden)]
     #[coverage(off)]
-    fn assert_receiver_is_total_eq(&self) -> () {
+    fn assert_fields_are_eq(&self) {
         let _: ::core::cmp::AssertParamIsEq<Option<bool>>;
         let _: ::core::cmp::AssertParamIsEq<Option<usize>>;
     }
@@ -78,7 +76,7 @@ impl ::core::marker::StructuralPartialEq for ChannelsParamsUpdates {}
 #[automatically_derived]
 impl ::core::cmp::PartialEq for ChannelsParamsUpdates {
     #[inline]
-    fn eq(&self, other: &ChannelsParamsUpdates) -> bool {
+    fn eq(&self, other: &Self) -> bool {
         self.padding_enable == other.padding_enable
             && self.padding_parameters == other.padding_parameters
     }

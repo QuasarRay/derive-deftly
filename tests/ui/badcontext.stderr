@@ -24,46 +24,54 @@ error: must be within a field, so within a field repeat group
 error: must be within a field, so within a field repeat group
   --> ui/badcontext.rs:27:19
    |
-27 |     [ stringify!($fname), ] // not in a repeat group at all
-   |                   ^^^^^
+25 | / define_derive_deftly! {
+26 | |     FieldOutsideRepeatGroup:
+27 | |     [ stringify!($fname), ] // not in a repeat group at all
+   | |                   ^^^^^
+28 | | }
+   | |_- this error originates in the macro `derive_deftly_template_FieldOutsideRepeatGroup` which comes from the expansion of the derive macro `Deftly`
 ...
-34 | #[derive(Deftly)]
-   |          ------ in this derive macro expansion
-   |
-   = note: this error originates in the macro `derive_deftly_template_FieldOutsideRepeatGroup` which comes from the expansion of the derive macro `Deftly` (in Nightly builds, run with -Z macro-backtrace for more info)
+34 |   #[derive(Deftly)]
+   |            ------ in this derive macro expansion
 
 error: must be within a field, so within a field repeat group
   --> ui/badcontext.rs:31:36
    |
-31 |     [ ${for variants { stringify!($fname), }} ] // insufficient repeat depth
-   |                                    ^^^^^
-...
-34 | #[derive(Deftly)]
-   |          ------ in this derive macro expansion
-   |
-   = note: this error originates in the macro `derive_deftly_template_FieldInVariantsRepeatGroup` which comes from the expansion of the derive macro `Deftly` (in Nightly builds, run with -Z macro-backtrace for more info)
+29 | / define_derive_deftly! {
+30 | |     FieldInVariantsRepeatGroup:
+31 | |     [ ${for variants { stringify!($fname), }} ] // insufficient repeat depth
+   | |                                    ^^^^^
+32 | | }
+   | |_- this error originates in the macro `derive_deftly_template_FieldInVariantsRepeatGroup` which comes from the expansion of the derive macro `Deftly`
+33 |
+34 |   #[derive(Deftly)]
+   |            ------ in this derive macro expansion
 
 error: must be within a field (so, in a repeat group)
   --> ui/badcontext.rs:27:19
    |
-27 |     [ stringify!($fname), ] // not in a repeat group at all
-   |                   ^^^^^
+25 | / define_derive_deftly! {
+26 | |     FieldOutsideRepeatGroup:
+27 | |     [ stringify!($fname), ] // not in a repeat group at all
+   | |                   ^^^^^
+28 | | }
+   | |_- this error originates in the macro `derive_deftly_template_FieldOutsideRepeatGroup` which comes from the expansion of the derive macro `Deftly`
 ...
-38 | #[derive(Deftly)]
-   |          ------ in this derive macro expansion
-   |
-   = note: this error originates in the macro `derive_deftly_template_FieldOutsideRepeatGroup` which comes from the expansion of the derive macro `Deftly` (in Nightly builds, run with -Z macro-backtrace for more info)
+38 |   #[derive(Deftly)]
+   |            ------ in this derive macro expansion
 
 error: must be within a field, so within a field repeat group; but, is only within a variant repeat group
   --> ui/badcontext.rs:31:36
    |
-31 |     [ ${for variants { stringify!($fname), }} ] // insufficient repeat depth
-   |                                    ^^^^^
+29 | / define_derive_deftly! {
+30 | |     FieldInVariantsRepeatGroup:
+31 | |     [ ${for variants { stringify!($fname), }} ] // insufficient repeat depth
+   | |                                    ^^^^^
+32 | | }
+   | |_- this error originates in the macro `derive_deftly_template_FieldInVariantsRepeatGroup` which comes from the expansion of the derive macro `Deftly`
 ...
-38 | #[derive(Deftly)]
-   |          ------ in this derive macro expansion
-   |
-   = note: this error originates in the macro `derive_deftly_template_FieldInVariantsRepeatGroup` which comes from the expansion of the derive macro `Deftly` (in Nightly builds, run with -Z macro-backtrace for more info)
+38 |   #[derive(Deftly)]
+   |            ------ in this derive macro expansion
 
 error: too few (in this data structure)
   --> ui/badcontext.rs:45:1

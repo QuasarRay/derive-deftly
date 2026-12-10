@@ -14,7 +14,7 @@ struct Both {
 #[automatically_derived]
 impl ::core::default::Default for Both {
     #[inline]
-    fn default() -> Both {
+    fn default() -> Self {
         Both {
             a: ::core::default::Default::default(),
             b: ::core::default::Default::default(),
@@ -28,12 +28,9 @@ impl ::core::fmt::Debug for Both {
     fn fmt(&self, f: &mut ::core::fmt::Formatter) -> ::core::fmt::Result {
         ::core::fmt::Formatter::debug_struct_field3_finish(
             f,
-            "Both",
-            "a",
+            "Both a b c",
             &self.a,
-            "b",
             &self.b,
-            "c",
             &&self.c,
         )
     }
@@ -44,7 +41,7 @@ struct Left {
 #[automatically_derived]
 impl ::core::default::Default for Left {
     #[inline]
-    fn default() -> Left {
+    fn default() -> Self {
         Left {
             a: ::core::default::Default::default(),
         }
@@ -54,7 +51,7 @@ impl ::core::default::Default for Left {
 impl ::core::fmt::Debug for Left {
     #[inline]
     fn fmt(&self, f: &mut ::core::fmt::Formatter) -> ::core::fmt::Result {
-        ::core::fmt::Formatter::debug_struct_field1_finish(f, "Left", "a", &&self.a)
+        ::core::fmt::Formatter::debug_struct_field1_finish(f, "Left a", &&self.a)
     }
 }
 struct Right {
@@ -62,16 +59,18 @@ struct Right {
     c: usize,
 }
 fn main() {
-    match (&Left::default().to_debug(), &"Left { a: 0 }") {
-        (left_val, right_val) => {
-            if !(*left_val == *right_val) {
-                let kind = ::core::panicking::AssertKind::Eq;
-                ::core::panicking::assert_failed(
-                    kind,
-                    &*left_val,
-                    &*right_val,
-                    ::core::option::Option::None,
-                );
+    {
+        match (&Left::default().to_debug(), &"Left { a: 0 }") {
+            (left_val, right_val) => {
+                if !(*left_val == *right_val) {
+                    let kind = ::core::panicking::AssertKind::Eq;
+                    ::core::panicking::assert_failed(
+                        kind,
+                        &*left_val,
+                        &*right_val,
+                        ::core::option::Option::None,
+                    );
+                }
             }
         }
     }

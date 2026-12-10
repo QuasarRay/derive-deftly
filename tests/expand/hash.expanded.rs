@@ -52,7 +52,12 @@ where
 fn main() {
     let v = DataType {
         foo: 23,
-        bar: <[_]>::into_vec(::alloc::boxed::box_new(["hi".into()])),
+        bar: ::alloc::boxed::box_assume_init_into_vec_unsafe(
+            ::alloc::intrinsics::write_box_via_move(
+                ::alloc::boxed::Box::new_uninit(),
+                ["hi".into()],
+            ),
+        ),
     };
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     v.hash(&mut hasher);

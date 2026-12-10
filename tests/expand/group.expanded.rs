@@ -7,7 +7,7 @@ use derive_deftly::{define_derive_deftly, derive_deftly_adhoc, Deftly};
 use std::fmt::Display;
 fn assert(ok: bool) {
     if !ok {
-        ::core::panicking::panic("explicit panic")
+        ::core::panicking::panic_default_msg()
     }
 }
 #[derive_deftly_adhoc]

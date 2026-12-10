@@ -1,17 +1,59 @@
 error[E0425]: cannot find value `a` in this scope
   --> ui/badhygiene.rs:29:14
    |
-29 |     let () = a;
-   |              ^ not found in this scope
+ 5 | / define_derive_deftly! {
+ 6 | |     DefineA:
+ 7 | |     let a = ();
+ 8 | | }
+   | |_- this error originates in the macro `derive_deftly_template_DefineA` which comes from the expansion of the derive macro `Deftly`
+...
+29 |       let () = a;
+   |                ^ not found in this scope
+   |
+help: an identifier with the same name is defined here, but is not accessible due to macro hygiene
+  --> ui/badhygiene.rs:7:9
+   |
+ 7 |     let a = ();
+   |         ^
+...
+25 |     #[derive(Deftly)]
+   |              ------ in this derive macro expansion
 
 error[E0425]: cannot find value `b` in this scope
   --> ui/badhygiene.rs:30:14
    |
 30 |     let () = b;
    |              ^ not found in this scope
+   |
+help: an identifier with the same name is defined here, but is not accessible due to macro hygiene
+  --> ui/badhygiene.rs:20:9
+   |
+20 |     let b = ();
+   |         ^
+...
+25 |     #[derive(Deftly)]
+   |              ------ in this derive macro expansion
+   = note: this error originates in the macro `derive_deftly_template_DefineB` which comes from the expansion of the derive macro `Deftly` (in Nightly builds, run with -Z macro-backtrace for more info)
 
 error[E0425]: cannot find value `c` in this scope
   --> ui/badhygiene.rs:31:14
    |
-31 |     let () = c;
-   |              ^ not found in this scope
+10 | / define_derive_deftly_module! {
+11 | |     DefineC:
+12 | |     ${define DEFINE_C {
+13 | |         let c = ();
+14 | |     }}
+15 | | }
+   | |_- this error originates in the macro `derive_deftly_template_DefineB` which comes from the expansion of the derive macro `Deftly`
+...
+31 |       let () = c;
+   |                ^ not found in this scope
+   |
+help: an identifier with the same name is defined here, but is not accessible due to macro hygiene
+  --> ui/badhygiene.rs:13:13
+   |
+13 |         let c = ();
+   |             ^
+...
+25 |     #[derive(Deftly)]
+   |              ------ in this derive macro expansion

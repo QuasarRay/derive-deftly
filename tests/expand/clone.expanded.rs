@@ -22,6 +22,6 @@ fn main() {
     };
     let cloned_error = error.clone();
     if cloned_error.error.kind() != std::io::ErrorKind::NotFound {
-        ::core::panicking::panic("explicit panic");
+        ::core::panicking::panic_default_msg();
     }
 }
