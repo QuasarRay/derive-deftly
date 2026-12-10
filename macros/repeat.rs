@@ -483,7 +483,7 @@ where
                     ctx.as_general(),
                     *e1_span,
                     [ctx.error_loc()],
-                    format_args!("{expected_msg}, found none"),
+                    format_args!("{}, found none", expected_msg),
                 )
             } else if yes_count == 1 {
                 Ok(())
@@ -513,7 +513,7 @@ where
                         let b = b.as_ref().expect("all added");
                         (b.0, &*b.1)
                     }),
-                    format_args!("{expected_msg}, found {yes_count}"),
+                    format_args!("{}, found {}", expected_msg, yes_count),
                 )
             }
             .unwrap_or_else(|e| out.record_error(e));
