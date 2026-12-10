@@ -231,7 +231,7 @@ Use `is_enum` (say) as an example.
 
 We *do* run clippy, but we turn off all `style` and `complexity` lints.
 
-In CI, we test with a pinned version of clippy, currently 1.93.0,
+In CI, we test with a pinned version of clippy,
 because clippy often introduces new lints,
 and we want to handle that breakage in a controlled fashion.
 
