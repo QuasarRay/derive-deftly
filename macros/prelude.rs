@@ -49,6 +49,7 @@ pub use super::utils::{
     ModuleName, ModulePath, PeekEmptyExt as _, Spanned, TemplateName,
     TemplatePath, ToTokensPunctComposable, TokenOutputTrimmer,
     WantPunctComposable,
+    ParseBufferExt as _,
 };
 
 pub(super) use super::{

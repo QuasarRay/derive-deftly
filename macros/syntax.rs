@@ -674,7 +674,7 @@ impl<O: SubstParseContext> Parse for TemplateElement<O> {
             }
             TT::Punct(_dollar) => {
                 let deescaped = deescape_orig_dollar(input)?;
-                let la = input.lookahead1();
+                let la = input.lookahead1_dd();
                 if la.peek(Token![$]) {
                     // $$
                     let dollar: Punct = input.parse()?;
@@ -852,7 +852,7 @@ impl<O: SubstParseContext> Subst<O> {
     pub fn parse_entire(input: ParseStream) -> syn::Result<Self> {
         let _dollar: Token![$] = input.parse()?;
         let deescaped = deescape_orig_dollar(input)?;
-        let la = input.lookahead1();
+        let la = input.lookahead1_dd();
         Self::parse_after_dollar(la, input, deescaped)
     }
 
@@ -1223,7 +1223,7 @@ impl ParseUsingSubkeywords for ExplicitErrorNamedArgs {
 
 impl ExplicitError {
     fn parse(input: ParseStream, kw_span: Span) -> syn::Result<Self> {
-        let la = input.lookahead1();
+        let la = input.lookahead1_dd();
 
         let (message, span) = if la.peek(syn::LitStr) {
             let message: syn::LitStr = input.parse()?;
@@ -1279,7 +1279,7 @@ impl<O: SubstParseContext> SubstIf<O> {
             let consequence = Template::parse(&content)?;
             tests.push((condition, consequence));
 
-            let lookahead1 = input.lookahead1();
+            let lookahead1 = input.lookahead1_dd();
 
             // (I'd like to use a lookahead here too, but it doesn't
             // accept "Nothing")
@@ -1357,7 +1357,7 @@ impl RawAttrEntry {
 impl Parse for RawAttr {
     fn parse(input: ParseStream) -> syn::Result<Self> {
         let negated;
-        let la = input.lookahead1();
+        let la = input.lookahead1_dd();
 
         if la.peek_empty() {
             return Ok(RawAttr::Default);

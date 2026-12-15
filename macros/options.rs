@@ -234,7 +234,7 @@ impl Parse for OpCompatVersions {
 }
 
 fn continue_options(input: ParseStream) -> Option<Lookahead1> {
-    let la = input.lookahead1();
+    let la = input.lookahead1_dd();
     if la.peek_empty() || la.peek(Token![:]) || la.peek(Token![=]) {
         return None;
     }

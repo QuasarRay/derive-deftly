@@ -641,7 +641,7 @@ impl PreprocessedContentList {
 impl Parse for PreprocessedTree {
     fn parse(input: ParseStream) -> syn::Result<Self> {
         let path = input.call(syn::Path::parse_mod_style)?;
-        let la = input.lookahead1();
+        let la = input.lookahead1_dd();
         let content = if la.peek(Token![=]) {
             let _: Token![=] = input.parse()?;
             let value = input.parse()?;

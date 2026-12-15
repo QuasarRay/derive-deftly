@@ -955,6 +955,15 @@ impl<T: syn::spanned::Spanned> Spanned for T {
 
 //---------- Lookahead1::is_empty ----------
 
+pub trait ParseBufferExt {
+    fn lookahead1_dd<'r>(&'r self) -> Lookahead1<'r>;
+}
+impl<'i> ParseBufferExt for ParseBuffer<'i> {
+    fn lookahead1_dd<'r>(&'r self) -> Lookahead1<'r> {
+        self.lookahead1()
+    }
+}
+
 pub trait PeekEmptyExt {
     fn peek_empty(&self) -> bool;
 }
