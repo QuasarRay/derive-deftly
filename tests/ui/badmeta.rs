@@ -253,7 +253,7 @@ derive_deftly_adhoc! {
 derive_deftly_adhoc! {
     DataType beta_deftly:
 
-    ${ignore ${tmeta(xattr) as attrs}} // XXXX wrongly accepted!
+    ${ignore ${tmeta(xattr) as attrs}}
 }
 
 fn main() {}

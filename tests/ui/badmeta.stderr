@@ -601,7 +601,7 @@ error: expected one of: `,`, curly braces, square brackets, parentheses, `=`
 253 | / derive_deftly_adhoc! {
 254 | |     DataType beta_deftly:
 255 | |
-256 | |     ${ignore ${tmeta(xattr) as attrs}} // XXXX wrongly accepted!
+256 | |     ${ignore ${tmeta(xattr) as attrs}}
 257 | | }
     | |_- in this macro invocation
     |
@@ -610,5 +610,5 @@ error: expected one of: `,`, curly braces, square brackets, parentheses, `=`
 error: failed to parse attribute value `rust_does_not_allow!` as attrs (here in template)
    --> ui/badmeta.rs:256:16
     |
-256 |     ${ignore ${tmeta(xattr) as attrs}} // XXXX wrongly accepted!
+256 |     ${ignore ${tmeta(xattr) as attrs}}
     |                ^^^^^^^^^^^
