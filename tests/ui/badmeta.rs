@@ -1,3 +1,5 @@
+#![allow(unused_macros)] // errors capriciously cause unused warnings
+
 use derive_deftly::{
     define_derive_deftly, define_derive_deftly_module, derive_deftly_adhoc,
     Deftly,
@@ -13,6 +15,8 @@ use derive_deftly::{
 #[deftly(several_inner(several = "first", several = "second"))]
 #[deftly(integer = "42", with_suffix = "42"x)]
 #[deftly(int128 = "0x12345678_12345678_12345678_12345678")]
+#[deftly(xattr = { rust_does_not_allow ! })]
+#[deftly(outer_attr = #![forbidden])]
 struct DataType {}
 
 derive_deftly_adhoc! {
@@ -231,6 +235,34 @@ struct IgnoredDueToCondition2 {
 derive_deftly_adhoc! {
     DataType beta_deftly:
     ${if false { ${tmeta(missing)} }} // forgot `as`, but unreachable
+}
+
+derive_deftly_adhoc! {
+    DataType beta_deftly:
+
+    ${tmeta(integer) as attrs}
+    struct BadAttrs;
+}
+
+derive_deftly_adhoc! {
+    DataType beta_deftly:
+
+    ${tmeta(xattr) as attrs}
+    struct BadAttrs2;
+}
+
+derive_deftly_adhoc! {
+    DataType beta_deftly:
+
+    ${ignore ${tmeta(xattr) as attrs}}
+}
+
+derive_deftly_adhoc! {
+    DataType beta_deftly:
+
+    mod something {
+        ${tmeta(outer_attr) as attrs}
+    }
 }
 
 fn main() {}

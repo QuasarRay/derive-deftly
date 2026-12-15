@@ -1,527 +1,527 @@
 error: cannot parse string into token stream
-  --> ui/badmeta.rs:9:18
+  --> ui/badmeta.rs:11:18
    |
- 9 |   #[deftly(wrong = "{")]
+11 |   #[deftly(wrong = "{")]
    |                    ^^^
 ...
-18 | / derive_deftly_adhoc! {
-19 | |     DataType:
-20 | |
-21 | |     const K: () = ${tmeta(wrong) as expr}
-22 | |     const L: () = ${tmeta(dot) as expr}
-23 | | }
+22 | / derive_deftly_adhoc! {
+23 | |     DataType:
+24 | |
+25 | |     const K: () = ${tmeta(wrong) as expr}
+26 | |     const L: () = ${tmeta(dot) as expr}
+27 | | }
    | |_- in this macro invocation
    |
    = note: this error originates in the macro `derive_deftly_driver_DataType` which comes from the expansion of the macro `derive_deftly_adhoc` (in Nightly builds, run with -Z macro-backtrace for more info)
 
 error: expected an expression
-  --> ui/badmeta.rs:10:16
+  --> ui/badmeta.rs:12:16
    |
-10 |   #[deftly(dot = ".")]
+12 |   #[deftly(dot = ".")]
    |                  ^^^
 ...
-18 | / derive_deftly_adhoc! {
-19 | |     DataType:
-20 | |
-21 | |     const K: () = ${tmeta(wrong) as expr}
-22 | |     const L: () = ${tmeta(dot) as expr}
-23 | | }
+22 | / derive_deftly_adhoc! {
+23 | |     DataType:
+24 | |
+25 | |     const K: () = ${tmeta(wrong) as expr}
+26 | |     const L: () = ${tmeta(dot) as expr}
+27 | | }
    | |_- in this macro invocation
    |
    = note: this error originates in the macro `derive_deftly_driver_DataType` which comes from the expansion of the macro `derive_deftly_adhoc` (in Nightly builds, run with -Z macro-backtrace for more info)
 
 error: failed to parse attribute value `.` as expr (here in template)
-  --> ui/badmeta.rs:22:21
+  --> ui/badmeta.rs:26:21
    |
-22 |     const L: () = ${tmeta(dot) as expr}
+26 |     const L: () = ${tmeta(dot) as expr}
    |                     ^^^^^^^^^
 
 error: constructed identifier "Bad." is invalid
-  --> ui/badmeta.rs:33:14
+  --> ui/badmeta.rs:37:14
    |
-33 |     struct ${paste Bad ${tmeta(dot) as str}};
+37 |     struct ${paste Bad ${tmeta(dot) as str}};
    |              ^^^^^
 
 error: probably-invalid input to identifier pasting
-  --> ui/badmeta.rs:10:16
+  --> ui/badmeta.rs:12:16
    |
-10 |   #[deftly(dot = ".")]
+12 |   #[deftly(dot = ".")]
    |                  ^^^
 ...
-30 | / derive_deftly_adhoc! {
-31 | |     DataType:
-32 | |
-33 | |     struct ${paste Bad ${tmeta(dot) as str}};
+34 | / derive_deftly_adhoc! {
+35 | |     DataType:
+36 | |
+37 | |     struct ${paste Bad ${tmeta(dot) as str}};
 ...  |
-38 | |     struct ${paste Bad ${tmeta(several_inner(several)) as str}};
-39 | | }
+42 | |     struct ${paste Bad ${tmeta(several_inner(several)) as str}};
+43 | | }
    | |_- in this macro invocation
    |
    = note: this error originates in the macro `derive_deftly_driver_DataType` which comes from the expansion of the macro `derive_deftly_adhoc` (in Nightly builds, run with -Z macro-backtrace for more info)
 
 error: expected a list with sub-attributes, found a simple value
-  --> ui/badmeta.rs:10:10
+  --> ui/badmeta.rs:12:10
    |
-10 |   #[deftly(dot = ".")]
+12 |   #[deftly(dot = ".")]
    |            ^^^
 ...
-30 | / derive_deftly_adhoc! {
-31 | |     DataType:
-32 | |
-33 | |     struct ${paste Bad ${tmeta(dot) as str}};
+34 | / derive_deftly_adhoc! {
+35 | |     DataType:
+36 | |
+37 | |     struct ${paste Bad ${tmeta(dot) as str}};
 ...  |
-38 | |     struct ${paste Bad ${tmeta(several_inner(several)) as str}};
-39 | | }
+42 | |     struct ${paste Bad ${tmeta(several_inner(several)) as str}};
+43 | | }
    | |_- in this macro invocation
    |
    = note: this error originates in the macro `derive_deftly_driver_DataType` which comes from the expansion of the macro `derive_deftly_adhoc` (in Nightly builds, run with -Z macro-backtrace for more info)
 
 error: attribute value expanded, but no suitable value in data structure definition (in this data structure)
-  --> ui/badmeta.rs:7:1
+  --> ui/badmeta.rs:9:1
    |
- 7 | / #[derive_deftly_adhoc]
- 8 | | #[deftly(unit)]
- 9 | | #[deftly(wrong = "{")]
-10 | | #[deftly(dot = ".")]
+ 9 | / #[derive_deftly_adhoc]
+10 | | #[deftly(unit)]
+11 | | #[deftly(wrong = "{")]
+12 | | #[deftly(dot = ".")]
 ...  |
-15 | | #[deftly(int128 = "0x12345678_12345678_12345678_12345678")]
-16 | | struct DataType {}
+19 | | #[deftly(outer_attr = #![forbidden])]
+20 | | struct DataType {}
    | |_________________^
 ...
-30 | / derive_deftly_adhoc! {
-31 | |     DataType:
-32 | |
-33 | |     struct ${paste Bad ${tmeta(dot) as str}};
+34 | / derive_deftly_adhoc! {
+35 | |     DataType:
+36 | |
+37 | |     struct ${paste Bad ${tmeta(dot) as str}};
 ...  |
-38 | |     struct ${paste Bad ${tmeta(several_inner(several)) as str}};
-39 | | }
+42 | |     struct ${paste Bad ${tmeta(several_inner(several)) as str}};
+43 | | }
    | |_- in this macro invocation
    |
    = note: this error originates in the macro `derive_deftly_driver_DataType` which comes from the expansion of the macro `derive_deftly_adhoc` (in Nightly builds, run with -Z macro-backtrace for more info)
 
 error: attribute value expanded, but no suitable value in data structure definition (expansion)
-  --> ui/badmeta.rs:35:26
+  --> ui/badmeta.rs:39:26
    |
-35 |     struct ${paste Bad ${tmeta(dot(has_equals)) as str}};
+39 |     struct ${paste Bad ${tmeta(dot(has_equals)) as str}};
    |                          ^^^^^^^^^^^^^^^^^^^^
 
 error: tried to expand just attribute value, but it was specified multiple times (first occurrence)
-  --> ui/badmeta.rs:11:10
+  --> ui/badmeta.rs:13:10
    |
-11 |   #[deftly(several = "first")]
+13 |   #[deftly(several = "first")]
    |            ^^^^^^^
 ...
-30 | / derive_deftly_adhoc! {
-31 | |     DataType:
-32 | |
-33 | |     struct ${paste Bad ${tmeta(dot) as str}};
+34 | / derive_deftly_adhoc! {
+35 | |     DataType:
+36 | |
+37 | |     struct ${paste Bad ${tmeta(dot) as str}};
 ...  |
-38 | |     struct ${paste Bad ${tmeta(several_inner(several)) as str}};
-39 | | }
+42 | |     struct ${paste Bad ${tmeta(several_inner(several)) as str}};
+43 | | }
    | |_- in this macro invocation
    |
    = note: this error originates in the macro `derive_deftly_driver_DataType` which comes from the expansion of the macro `derive_deftly_adhoc` (in Nightly builds, run with -Z macro-backtrace for more info)
 
 error: tried to expand just attribute value, but it was specified multiple times (second occurrence)
-  --> ui/badmeta.rs:12:10
+  --> ui/badmeta.rs:14:10
    |
-12 |   #[deftly(several = "second")]
+14 |   #[deftly(several = "second")]
    |            ^^^^^^^
 ...
-30 | / derive_deftly_adhoc! {
-31 | |     DataType:
-32 | |
-33 | |     struct ${paste Bad ${tmeta(dot) as str}};
+34 | / derive_deftly_adhoc! {
+35 | |     DataType:
+36 | |
+37 | |     struct ${paste Bad ${tmeta(dot) as str}};
 ...  |
-38 | |     struct ${paste Bad ${tmeta(several_inner(several)) as str}};
-39 | | }
+42 | |     struct ${paste Bad ${tmeta(several_inner(several)) as str}};
+43 | | }
    | |_- in this macro invocation
    |
    = note: this error originates in the macro `derive_deftly_driver_DataType` which comes from the expansion of the macro `derive_deftly_adhoc` (in Nightly builds, run with -Z macro-backtrace for more info)
 
 error: tried to expand just attribute value, but it was specified multiple times (expansion)
-  --> ui/badmeta.rs:37:26
+  --> ui/badmeta.rs:41:26
    |
-37 |     struct ${paste Bad ${tmeta(several) as str}};
+41 |     struct ${paste Bad ${tmeta(several) as str}};
    |                          ^^^^^^^^^^^^^
 
 error: tried to expand just attribute value, but it was specified multiple times (first occurrence)
-  --> ui/badmeta.rs:13:24
+  --> ui/badmeta.rs:15:24
    |
-13 |   #[deftly(several_inner(several = "first", several = "second"))]
+15 |   #[deftly(several_inner(several = "first", several = "second"))]
    |                          ^^^^^^^
 ...
-30 | / derive_deftly_adhoc! {
-31 | |     DataType:
-32 | |
-33 | |     struct ${paste Bad ${tmeta(dot) as str}};
+34 | / derive_deftly_adhoc! {
+35 | |     DataType:
+36 | |
+37 | |     struct ${paste Bad ${tmeta(dot) as str}};
 ...  |
-38 | |     struct ${paste Bad ${tmeta(several_inner(several)) as str}};
-39 | | }
+42 | |     struct ${paste Bad ${tmeta(several_inner(several)) as str}};
+43 | | }
    | |_- in this macro invocation
    |
    = note: this error originates in the macro `derive_deftly_driver_DataType` which comes from the expansion of the macro `derive_deftly_adhoc` (in Nightly builds, run with -Z macro-backtrace for more info)
 
 error: tried to expand just attribute value, but it was specified multiple times (second occurrence)
-  --> ui/badmeta.rs:13:43
+  --> ui/badmeta.rs:15:43
    |
-13 |   #[deftly(several_inner(several = "first", several = "second"))]
+15 |   #[deftly(several_inner(several = "first", several = "second"))]
    |                                             ^^^^^^^
 ...
-30 | / derive_deftly_adhoc! {
-31 | |     DataType:
-32 | |
-33 | |     struct ${paste Bad ${tmeta(dot) as str}};
+34 | / derive_deftly_adhoc! {
+35 | |     DataType:
+36 | |
+37 | |     struct ${paste Bad ${tmeta(dot) as str}};
 ...  |
-38 | |     struct ${paste Bad ${tmeta(several_inner(several)) as str}};
-39 | | }
+42 | |     struct ${paste Bad ${tmeta(several_inner(several)) as str}};
+43 | | }
    | |_- in this macro invocation
    |
    = note: this error originates in the macro `derive_deftly_driver_DataType` which comes from the expansion of the macro `derive_deftly_adhoc` (in Nightly builds, run with -Z macro-backtrace for more info)
 
 error: tried to expand just attribute value, but it was specified multiple times (expansion)
-  --> ui/badmeta.rs:38:26
+  --> ui/badmeta.rs:42:26
    |
-38 |     struct ${paste Bad ${tmeta(several_inner(several)) as str}};
+42 |     struct ${paste Bad ${tmeta(several_inner(several)) as str}};
    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 error: attribute value expanded, but no value in data structure definition (in this data structure)
-  --> ui/badmeta.rs:7:1
+  --> ui/badmeta.rs:9:1
    |
- 7 | / #[derive_deftly_adhoc]
- 8 | | #[deftly(unit)]
- 9 | | #[deftly(wrong = "{")]
-10 | | #[deftly(dot = ".")]
+ 9 | / #[derive_deftly_adhoc]
+10 | | #[deftly(unit)]
+11 | | #[deftly(wrong = "{")]
+12 | | #[deftly(dot = ".")]
 ...  |
-15 | | #[deftly(int128 = "0x12345678_12345678_12345678_12345678")]
-16 | | struct DataType {}
+19 | | #[deftly(outer_attr = #![forbidden])]
+20 | | struct DataType {}
    | |_________________^
 ...
-43 | / derive_deftly_adhoc! {
-44 | |     DataType:
+47 | / derive_deftly_adhoc! {
+48 | |     DataType:
 ...  |
-48 | | }
+52 | | }
    | |_- in this macro invocation
    |
    = note: this error originates in the macro `derive_deftly_driver_DataType` which comes from the expansion of the macro `derive_deftly_adhoc` (in Nightly builds, run with -Z macro-backtrace for more info)
 
 error: attribute value expanded, but no value in data structure definition (expansion)
-  --> ui/badmeta.rs:47:26
+  --> ui/badmeta.rs:51:26
    |
-47 |     struct ${paste Bad ${tmeta(barelit(is_value)) as str}};
+51 |     struct ${paste Bad ${tmeta(barelit(is_value)) as str}};
    |                          ^^^^^^^^^^^^^^^^^^^^^^
 
 error: expected a leaf node, found a list with sub-attributes
-  --> ui/badmeta.rs:13:10
+  --> ui/badmeta.rs:15:10
    |
-13 |   #[deftly(several_inner(several = "first", several = "second"))]
+15 |   #[deftly(several_inner(several = "first", several = "second"))]
    |            ^^^^^^^^^^^^^
 ...
-50 | / derive_deftly_adhoc! {
-51 | |     DataType:
+54 | / derive_deftly_adhoc! {
+55 | |     DataType:
 ...  |
-55 | | }
+59 | | }
    | |_- in this macro invocation
    |
    = note: this error originates in the macro `derive_deftly_driver_DataType` which comes from the expansion of the macro `derive_deftly_adhoc` (in Nightly builds, run with -Z macro-backtrace for more info)
 
 error: attribute value expanded, but no suitable value in data structure definition (in this data structure)
-  --> ui/badmeta.rs:7:1
+  --> ui/badmeta.rs:9:1
    |
- 7 | / #[derive_deftly_adhoc]
- 8 | | #[deftly(unit)]
- 9 | | #[deftly(wrong = "{")]
-10 | | #[deftly(dot = ".")]
+ 9 | / #[derive_deftly_adhoc]
+10 | | #[deftly(unit)]
+11 | | #[deftly(wrong = "{")]
+12 | | #[deftly(dot = ".")]
 ...  |
-15 | | #[deftly(int128 = "0x12345678_12345678_12345678_12345678")]
-16 | | struct DataType {}
+19 | | #[deftly(outer_attr = #![forbidden])]
+20 | | struct DataType {}
    | |_________________^
 ...
-50 | / derive_deftly_adhoc! {
-51 | |     DataType:
+54 | / derive_deftly_adhoc! {
+55 | |     DataType:
 ...  |
-55 | | }
+59 | | }
    | |_- in this macro invocation
    |
    = note: this error originates in the macro `derive_deftly_driver_DataType` which comes from the expansion of the macro `derive_deftly_adhoc` (in Nightly builds, run with -Z macro-backtrace for more info)
 
 error: attribute value expanded, but no suitable value in data structure definition (expansion)
-  --> ui/badmeta.rs:54:26
+  --> ui/badmeta.rs:58:26
    |
-54 |     struct ${paste Bad ${tmeta(several_inner) as str}};
+58 |     struct ${paste Bad ${tmeta(several_inner) as str}};
    |                          ^^^^^^^^^^^^^^^^^^^
 
 error: expected identifier
-  --> ui/badmeta.rs:59:10
+  --> ui/badmeta.rs:63:10
    |
-59 | #[deftly("forbidden")]
+63 | #[deftly("forbidden")]
    |          ^^^^^^^^^^^
 
 error: expected identifier
-  --> ui/badmeta.rs:59:10
+  --> ui/badmeta.rs:63:10
    |
-59 | #[deftly("forbidden")]
+63 | #[deftly("forbidden")]
    |          ^^^^^^^^^^^
-60 | struct TopLevelMetaLitForbidden;
-61 | derive_deftly_adhoc! { TopLevelMetaLitForbidden: }
+64 | struct TopLevelMetaLitForbidden;
+65 | derive_deftly_adhoc! { TopLevelMetaLitForbidden: }
    | -------------------------------------------------- in this macro invocation
    |
    = note: this error originates in the macro `derive_deftly_driver_TopLevelMetaLitForbidden` which comes from the expansion of the macro `derive_deftly_adhoc` (in Nightly builds, run with -Z macro-backtrace for more info)
 
 error: attribute value for conversion to tokens must be enclosed in braces {..} or quotes ".." (attribute value)
-  --> ui/badmeta.rs:65:18
+  --> ui/badmeta.rs:69:18
    |
-65 |   #[deftly(value = wrong)]
+69 |   #[deftly(value = wrong)]
    |                    ^^^^^
-66 |   struct MetaValueMustBeLit;
-67 | / derive_deftly_adhoc! {
-68 | |     MetaValueMustBeLit:
-69 | |     ${tmeta(value) as token_stream}
-70 | | }
+70 |   struct MetaValueMustBeLit;
+71 | / derive_deftly_adhoc! {
+72 | |     MetaValueMustBeLit:
+73 | |     ${tmeta(value) as token_stream}
+74 | | }
    | |_- in this macro invocation
    |
    = note: this error originates in the macro `derive_deftly_driver_MetaValueMustBeLit` which comes from the expansion of the macro `derive_deftly_adhoc` (in Nightly builds, run with -Z macro-backtrace for more info)
 
 error: attribute value for conversion to tokens must be enclosed in braces {..} or quotes ".." (template)
-  --> ui/badmeta.rs:69:7
+  --> ui/badmeta.rs:73:7
    |
-69 |     ${tmeta(value) as token_stream}
+73 |     ${tmeta(value) as token_stream}
    |       ^^^^^^^^^^^
 
 error: un-braced, un-quoted meta values may not contain any of `<` `>` `=`; write `= { ... }` instead
-  --> ui/badmeta.rs:74:23
+  --> ui/badmeta.rs:78:23
    |
-74 | #[deftly(value = very < wrong)]
+78 | #[deftly(value = very < wrong)]
    |                       ^
 
 error: unexpected end of input, un-bracked, un-quoted meta values may not be empty; write `= {}` instead
-  --> ui/badmeta.rs:77:10
+  --> ui/badmeta.rs:81:10
    |
-77 | #[derive(Deftly)]
+81 | #[derive(Deftly)]
    |          ^^^^^^
    |
    = note: this error originates in the macro `::derive_deftly::derive_deftly_engine` (in Nightly builds, run with -Z macro-backtrace for more info)
 
 error: expected one of: `=`, parentheses, `,`
-  --> ui/badmeta.rs:84:17
+  --> ui/badmeta.rs:88:17
    |
-84 | #[deftly(value2 ^)]
+88 | #[deftly(value2 ^)]
    |                 ^
 
 error: un-braced, un-quoted meta values may not contain any of `<` `>` `=`; write `= { ... }` instead
-  --> ui/badmeta.rs:89:27
+  --> ui/badmeta.rs:93:27
    |
-89 | #[deftly(value3 = setting = inner_value)]
+93 | #[deftly(value3 = setting = inner_value)]
    |                           ^
 
 error: meta_quoted is a beta feature; the beta_deftly option must also be specified
-  --> ui/badmeta.rs:98:56
-   |
-98 | define_derive_deftly! { export MetaQuotedOptionNoBeta1 meta_quoted strip: }
-   |                                                        ^^^^^^^^^^^
+   --> ui/badmeta.rs:102:56
+    |
+102 | define_derive_deftly! { export MetaQuotedOptionNoBeta1 meta_quoted strip: }
+    |                                                        ^^^^^^^^^^^
 
 error: meta_quoted is a beta feature; the beta_deftly option must also be specified
-  --> ui/badmeta.rs:99:56
-   |
-99 | define_derive_deftly! { export MetaQuotedOptionNoBeta2 meta_quoted retain: }
-   |                                                        ^^^^^^^^^^^
+   --> ui/badmeta.rs:103:56
+    |
+103 | define_derive_deftly! { export MetaQuotedOptionNoBeta2 meta_quoted retain: }
+    |                                                        ^^^^^^^^^^^
 
 error: only beta_deftly is allowed in module definitions
-   --> ui/badmeta.rs:100:56
+   --> ui/badmeta.rs:104:56
     |
-100 | define_derive_deftly_module! { export MetaQuotedModule meta_quoted retain: }
+104 | define_derive_deftly_module! { export MetaQuotedModule meta_quoted retain: }
     |                                                        ^^^^^^^^^^^
 
 error: expected identifier
-   --> ui/badmeta.rs:104:18
+   --> ui/badmeta.rs:108:18
     |
-104 | #[deftly(barelit("42"))]
+108 | #[deftly(barelit("42"))]
     |                  ^^^^
 
 error: expected identifier
-   --> ui/badmeta.rs:109:16
+   --> ui/badmeta.rs:113:16
     |
-109 | #[deftly(multi("1", "2"))]
+113 | #[deftly(multi("1", "2"))]
     |                ^^^
 
 error: expected identifier
-   --> ui/badmeta.rs:104:18
+   --> ui/badmeta.rs:108:18
     |
-104 |   #[deftly(barelit("42"))]
+108 |   #[deftly(barelit("42"))]
     |                    ^^^^
 ...
-112 | / derive_deftly_adhoc! {
-113 | |     WithBareLit:
-114 | |     struct ${paste Bad ${tmeta(barelit) as str}};
-115 | | }
+116 | / derive_deftly_adhoc! {
+117 | |     WithBareLit:
+118 | |     struct ${paste Bad ${tmeta(barelit) as str}};
+119 | | }
     | |_- in this macro invocation
     |
     = note: this error originates in the macro `derive_deftly_driver_WithBareLit` which comes from the expansion of the macro `derive_deftly_adhoc` (in Nightly builds, run with -Z macro-backtrace for more info)
 
 error: expected identifier
-   --> ui/badmeta.rs:109:16
+   --> ui/badmeta.rs:113:16
     |
-109 |   #[deftly(multi("1", "2"))]
+113 |   #[deftly(multi("1", "2"))]
     |                  ^^^
 ...
-117 | / derive_deftly_adhoc! {
-118 | |     WithBareLitMulti:
-119 | |     struct ${paste Bad ${tmeta(multi) as str}};
-120 | | }
+121 | / derive_deftly_adhoc! {
+122 | |     WithBareLitMulti:
+123 | |     struct ${paste Bad ${tmeta(multi) as str}};
+124 | | }
     | |_- in this macro invocation
     |
     = note: this error originates in the macro `derive_deftly_driver_WithBareLitMulti` which comes from the expansion of the macro `derive_deftly_adhoc` (in Nightly builds, run with -Z macro-backtrace for more info)
 
 error: expected path segment after `::`
-   --> ui/badmeta.rs:124:49
+   --> ui/badmeta.rs:128:49
     |
-124 |     struct ${paste Bad ${tmeta(std::cell::Cell::<String>::ne)w as str}};
+128 |     struct ${paste Bad ${tmeta(std::cell::Cell::<String>::ne)w as str}};
     |                                                 ^
 
 error: expected path segment after `::`
-   --> ui/badmeta.rs:130:27
+   --> ui/badmeta.rs:134:27
     |
-130 | #[deftly(std::cell::Cell::<String>::new)]
+134 | #[deftly(std::cell::Cell::<String>::new)]
     |                           ^
 
 error: expected path segment after `::`
-   --> ui/badmeta.rs:130:27
+   --> ui/badmeta.rs:134:27
     |
-130 |   #[deftly(std::cell::Cell::<String>::new)]
+134 |   #[deftly(std::cell::Cell::<String>::new)]
     |                             ^
 ...
-133 | / derive_deftly_adhoc! {
-134 | |     WithFunkyPath:
-135 | | }
+137 | / derive_deftly_adhoc! {
+138 | |     WithFunkyPath:
+139 | | }
     | |_- in this macro invocation
     |
     = note: this error originates in the macro `derive_deftly_driver_WithFunkyPath` which comes from the expansion of the macro `derive_deftly_adhoc` (in Nightly builds, run with -Z macro-backtrace for more info)
 
 error: missing parameters to expansion keyword (NB: argument must be within { })
-   --> ui/badmeta.rs:144:6
+   --> ui/badmeta.rs:148:6
     |
-144 |     $tmeta(something)
+148 |     $tmeta(something)
     |      ^^^^^
 
 error: missing parameters to condition
-   --> ui/badmeta.rs:145:10
+   --> ui/badmeta.rs:149:10
     |
-145 |     ${if tmeta}
+149 |     ${if tmeta}
     |          ^^^^^
 
 error: unknown option in `${Xmeta }`
-   --> ui/badmeta.rs:147:24
+   --> ui/badmeta.rs:151:24
     |
-147 |     ${tmeta(something) unknown_option}
+151 |     ${tmeta(something) unknown_option}
     |                        ^^^^^^^^^^^^^^
 
 error: expected curly braces
-   --> ui/badmeta.rs:148:27
+   --> ui/badmeta.rs:152:27
     |
-148 |     ${if tmeta(something) unknown_option {}}
+152 |     ${if tmeta(something) unknown_option {}}
     |                           ^^^^^^^^^^^^^^
 
 error: missing `as ...` in meta expansion
-   --> ui/badmeta.rs:154:7
+   --> ui/badmeta.rs:158:7
     |
-154 |     ${tmeta(dot)} // forgot `.. as`, so `"."` not even parsed
+158 |     ${tmeta(dot)} // forgot `.. as`, so `"."` not even parsed
     |       ^^^^^
 
 error: comparison of string/byte/character literals with suffixes is not supported (literal)
-   --> ui/badmeta.rs:14:40
+   --> ui/badmeta.rs:16:40
     |
- 14 |   #[deftly(integer = "42", with_suffix = "42"x)]
+ 16 |   #[deftly(integer = "42", with_suffix = "42"x)]
     |                                          ^^^^^
 ...
-157 | / derive_deftly_adhoc! {
-158 | |     DataType:
-159 | |     ${if approx_equal("42", ${tmeta(with_suffix) as str}) {}}
-160 | | }
+161 | / derive_deftly_adhoc! {
+162 | |     DataType:
+163 | |     ${if approx_equal("42", ${tmeta(with_suffix) as str}) {}}
+164 | | }
     | |_- in this macro invocation
     |
     = note: this error originates in the macro `derive_deftly_driver_DataType` which comes from the expansion of the macro `derive_deftly_adhoc` (in Nightly builds, run with -Z macro-backtrace for more info)
 
 error: comparison of string/byte/character literals with suffixes is not supported (comparison)
-   --> ui/badmeta.rs:159:10
+   --> ui/badmeta.rs:163:10
     |
-159 |     ${if approx_equal("42", ${tmeta(with_suffix) as str}) {}}
+163 |     ${if approx_equal("42", ${tmeta(with_suffix) as str}) {}}
     |          ^^^^^^^^^^^^
 
 error: integer literal comparison with both values >u64 is not supported (left: number too large to fit in target type)
-   --> ui/badmeta.rs:163:23
+   --> ui/badmeta.rs:167:23
     |
-163 |     ${if approx_equal(0x12345678_12345678_12345678_aaaaaaaa,
+167 |     ${if approx_equal(0x12345678_12345678_12345678_aaaaaaaa,
     |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 error: integer literal comparison with both values >u64 is not supported (right: number too large to fit in target type)
-   --> ui/badmeta.rs:15:19
+   --> ui/badmeta.rs:17:19
     |
- 15 |   #[deftly(int128 = "0x12345678_12345678_12345678_12345678")]
+ 17 |   #[deftly(int128 = "0x12345678_12345678_12345678_12345678")]
     |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 ...
-161 | / derive_deftly_adhoc! {
-162 | |     DataType:
-163 | |     ${if approx_equal(0x12345678_12345678_12345678_aaaaaaaa,
-164 | |                       ${tmeta(int128) as token_stream}) {}}
-165 | | }
+165 | / derive_deftly_adhoc! {
+166 | |     DataType:
+167 | |     ${if approx_equal(0x12345678_12345678_12345678_aaaaaaaa,
+168 | |                       ${tmeta(int128) as token_stream}) {}}
+169 | | }
     | |_- in this macro invocation
     |
     = note: this error originates in the macro `derive_deftly_driver_DataType` which comes from the expansion of the macro `derive_deftly_adhoc` (in Nightly builds, run with -Z macro-backtrace for more info)
 
 error: integer literal comparison with both values >u64 is not supported (comparison)
-   --> ui/badmeta.rs:163:10
+   --> ui/badmeta.rs:167:10
     |
-163 |     ${if approx_equal(0x12345678_12345678_12345678_aaaaaaaa,
+167 |     ${if approx_equal(0x12345678_12345678_12345678_aaaaaaaa,
     |          ^^^^^^^^^^^^
 
 error: beta derive-deftly feature used, without `beta_deftly` template option
-   --> ui/badmeta.rs:168:22
+   --> ui/badmeta.rs:172:22
     |
-168 |     ${fmeta(missing) default { 42 }}
+172 |     ${fmeta(missing) default { 42 }}
     |                      ^^^^^^^
 
 error: expected parentheses
-   --> ui/badmeta.rs:178:13
+   --> ui/badmeta.rs:182:13
     |
-178 |     ${tmeta as token_stream}
+182 |     ${tmeta as token_stream}
     |             ^^
 
 error: meta attribute provided as unit (flag), but is used only with default values, so the unit is ignored
-   --> ui/badmeta.rs:187:10
+   --> ui/badmeta.rs:191:10
     |
-187 | #[deftly(unit)]
+191 | #[deftly(unit)]
     |          ^^^^
 
 error: force failure (in this data structure)
-   --> ui/badmeta.rs:195:1
+   --> ui/badmeta.rs:199:1
     |
-195 | / #[derive_deftly(UnusedDueToError)]
-196 | | #[deftly(unused)] // shouldn't be reported, since template has error
-197 | | struct UnusedDueToError;
+199 | / #[derive_deftly(UnusedDueToError)]
+200 | | #[deftly(unused)] // shouldn't be reported, since template has error
+201 | | struct UnusedDueToError;
     | |________________________^
 
 error: force failure (template error message)
-   --> ui/badmeta.rs:192:13
+   --> ui/badmeta.rs:196:13
     |
-190 | / define_derive_deftly! {
-191 | |     UnusedDueToError beta_deftly:
-192 | |     ${error "force failure"}
+194 | / define_derive_deftly! {
+195 | |     UnusedDueToError beta_deftly:
+196 | |     ${error "force failure"}
     | |             ^^^^^^^^^^^^^^^
-193 | | }
+197 | | }
     | |_- this error originates in the macro `derive_deftly_template_UnusedDueToError` which comes from the expansion of the derive macro `Deftly`
-194 |   #[derive(Deftly)]
+198 |   #[derive(Deftly)]
     |            ------ in this derive macro expansion
 
 error: expected `!`
-   --> ui/badmeta.rs:201:9
+   --> ui/badmeta.rs:205:9
     |
-199 | / define_derive_deftly! {
-200 | |     UnusedDueToSyntax beta_deftly, expect items:
-201 | |     not item;
+203 | / define_derive_deftly! {
+204 | |     UnusedDueToSyntax beta_deftly, expect items:
+205 | |     not item;
     | |         ^^^^
-202 | | }
+206 | | }
     | |_- this error originates in the macro `derive_deftly_template_UnusedDueToSyntax` which comes from the expansion of the derive macro `Deftly`
-203 |   #[derive(Deftly)]
+207 |   #[derive(Deftly)]
     |            ------ in this derive macro expansion
 
 error: expected one of `!` or `::`, found `item`
@@ -531,27 +531,106 @@ error: expected one of `!` or `::`, found `item`
   |     ^^^^ expected one of `!` or `::`
 
 error: meta attribute provided, and (conditionally) recognised; but not used in these particular circumstances
-   --> ui/badmeta.rs:220:20
+   --> ui/badmeta.rs:224:20
     |
-220 |     #[deftly(thing(x))]
+224 |     #[deftly(thing(x))]
     |                    ^
 
 error: meta attribute provided, but not recognised; template only uses it as a container
-   --> ui/badmeta.rs:227:20
+   --> ui/badmeta.rs:231:20
     |
-227 |     #[deftly(thing(x = "x"))]
+231 |     #[deftly(thing(x = "x"))]
     |                    ^
 
 error: missing `as ...` in meta expansion
-   --> ui/badmeta.rs:233:20
+   --> ui/badmeta.rs:237:20
     |
-233 |     ${if false { ${tmeta(missing)} }} // forgot `as`, but unreachable
+237 |     ${if false { ${tmeta(missing)} }} // forgot `as`, but unreachable
     |                    ^^^^^
 
-warning: unused macro definition: `derive_deftly_template_WrongRequestSyntax`
-   --> ui/badmeta.rs:142:5
+error: expected one of: identifier, `::`, `#`
+   --> ui/badmeta.rs:16:20
     |
-142 |     WrongRequestSyntax:
-    |     ^^^^^^^^^^^^^^^^^^
+ 16 |   #[deftly(integer = "42", with_suffix = "42"x)]
+    |                      ^^^^
+...
+240 | / derive_deftly_adhoc! {
+241 | |     DataType beta_deftly:
+242 | |
+243 | |     ${tmeta(integer) as attrs}
+244 | |     struct BadAttrs;
+245 | | }
+    | |_- in this macro invocation
     |
-    = note: `#[warn(unused_macros)]` (part of `#[warn(unused)]`) on by default
+    = note: this error originates in the macro `derive_deftly_driver_DataType` which comes from the expansion of the macro `derive_deftly_adhoc` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: failed to parse attribute value `42` as attrs (here in template)
+   --> ui/badmeta.rs:243:7
+    |
+243 |     ${tmeta(integer) as attrs}
+    |       ^^^^^^^^^^^^^
+
+error: expected one of: `,`, curly braces, square brackets, parentheses, `=`
+   --> ui/badmeta.rs:18:40
+    |
+ 18 |   #[deftly(xattr = { rust_does_not_allow ! })]
+    |                                          ^
+...
+247 | / derive_deftly_adhoc! {
+248 | |     DataType beta_deftly:
+249 | |
+250 | |     ${tmeta(xattr) as attrs}
+251 | |     struct BadAttrs2;
+252 | | }
+    | |_- in this macro invocation
+    |
+    = note: this error originates in the macro `derive_deftly_driver_DataType` which comes from the expansion of the macro `derive_deftly_adhoc` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: failed to parse attribute value `rust_does_not_allow!` as attrs (here in template)
+   --> ui/badmeta.rs:250:7
+    |
+250 |     ${tmeta(xattr) as attrs}
+    |       ^^^^^^^^^^^
+
+error: expected one of: `,`, curly braces, square brackets, parentheses, `=`
+   --> ui/badmeta.rs:18:40
+    |
+ 18 |   #[deftly(xattr = { rust_does_not_allow ! })]
+    |                                          ^
+...
+254 | / derive_deftly_adhoc! {
+255 | |     DataType beta_deftly:
+256 | |
+257 | |     ${ignore ${tmeta(xattr) as attrs}}
+258 | | }
+    | |_- in this macro invocation
+    |
+    = note: this error originates in the macro `derive_deftly_driver_DataType` which comes from the expansion of the macro `derive_deftly_adhoc` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: failed to parse attribute value `rust_does_not_allow!` as attrs (here in template)
+   --> ui/badmeta.rs:257:16
+    |
+257 |     ${ignore ${tmeta(xattr) as attrs}}
+    |                ^^^^^^^^^^^
+
+error: expected square brackets
+   --> ui/badmeta.rs:19:24
+    |
+ 19 |   #[deftly(outer_attr = #![forbidden])]
+    |                          ^
+...
+260 | / derive_deftly_adhoc! {
+261 | |     DataType beta_deftly:
+262 | |
+263 | |     mod something {
+...   |
+266 | | }
+    | |_- in this macro invocation
+    |
+    = note: this error originates in the macro `derive_deftly_driver_DataType` which comes from the expansion of the macro `derive_deftly_adhoc` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: failed to parse attribute value `# ! [forbidden]` as attrs (here in template)
+   --> ui/badmeta.rs:264:11
+    |
+264 |         ${tmeta(outer_attr) as attrs}
+    |           ^^^^^^^^^^^^^^^^

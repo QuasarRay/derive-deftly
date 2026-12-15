@@ -1620,54 +1620,53 @@ impl<'l> FoundNode<'l> {
 
 //---------- UserAttrs - values for `as attrs` ----------
 
+#[derive(Debug)]
 struct UserAttrs {
     attrs: Vec<UserAttr>,
 }
 
+type UserAttrHashBracket = Option<(Token![#], token::Bracket)>;
+
+#[derive(Debug)]
 struct UserAttr {
-    hash: Token![#],
-    content: Group,
+    hash_bracket: UserAttrHashBracket,
+    path: syn::Path,
+    content: UserAttrContent,
+}
+
+/// Optional "AttrInput" as per the Reference
+///
+/// <https://doc.rust-lang.org/stable/reference/attributes.html>
+#[derive(Debug)]
+enum UserAttrContent {
+    /// AttrInput is absent
+    Nothing,
+    /// AttrInput is DelimTokenTree
+    Group(Group),
+    /// AttrInput is `=` Expresion
+    EqExpr { equals: Token![=], expr: syn::Expr },
 }
 
 impl Parse for UserAttrs {
     fn parse(input: ParseStream) -> syn::Result<Self> {
-        let la = input.lookahead1();
+        let la = input.lookahead1_dd();
         let mut attrs = vec![];
-        if la.peek(Ident::peek_any) {
-            while !input.is_empty() {
-                let mut content = TokenStream::new();
-                let kw: IdentAny = input.parse()?;
-                let span = kw.span();
-                content.extend([TT::Ident(kw.0)]);
-                loop {
-                    if input.peek(Token![,]) {
-                        let _: Token![,] = input.parse()?;
-                        break;
-                    }
-                    if input.is_empty() {
-                        break;
-                    }
-                    let tt: TokenTree = input.parse()?;
-                    content.extend([tt]);
-                }
-                let mut content = Group::new(Delimiter::Bracket, content);
-                content.set_span(span);
-                let hash = Token![#](span);
-                attrs.push(UserAttr { hash, content });
-                // We have eaten the comma, or found EOF
-            }
+        if la.peek(Ident::peek_any) || la.peek(Token![::]) {
+            // Un-bracketed form - no `#[ ]`.  (Might be within `{ }`, or not.)
+            attrs.extend(
+                Punctuated::<UserAttr, Token![,]>::parse_terminated_with(
+                    input,
+                    |input| UserAttr::parse(input, None),
+                )?,
+            )
         } else if la.peek(Token![#]) {
             while !input.is_empty() {
                 let hash = input.parse()?;
-                let content: Group = input.parse()?;
-                if content.delimiter() != Delimiter::Bracket {
-                    return Err(content
-                        .span_open()
-                        .error("expected #[ ], not some other delimiter"));
-                }
-                attrs.push(UserAttr { hash, content });
+                let content;
+                let bracket = bracketed!(content in input);
+                attrs.push(UserAttr::parse(&content, Some((hash, bracket)))?);
             }
-        } else if input.is_empty() {
+        } else if la.peek_empty() {
         } else {
             return Err(la.error());
         }
@@ -1675,11 +1674,68 @@ impl Parse for UserAttrs {
     }
 }
 
+impl UserAttr {
+    /// Parses "Attr" as per the reference
+    ///
+    /// `hash` is the `#` if there was one.  Otherwise we'll invent
+    /// one from the path.
+    fn parse(
+        input: ParseStream,
+        hash_bracket: UserAttrHashBracket,
+    ) -> syn::Result<Self> {
+        use token::{Brace, Bracket, Paren};
+        use UserAttrContent as UAC;
+
+        let path = syn::Path::parse_mod_style(input)?;
+
+        let la = input.lookahead1_dd();
+        let content = if la.peek_empty() || la.peek(Token![,]) {
+            UAC::Nothing
+        } else if la.peek(Brace) || la.peek(Bracket) || la.peek(Paren) {
+            UAC::Group(input.parse()?)
+        } else if la.peek(Token![=]) {
+            UAC::EqExpr {
+                equals: input.parse()?,
+                expr: input.parse()?,
+            }
+        } else {
+            return Err(la.error());
+        };
+
+        Ok(UserAttr {
+            hash_bracket,
+            path,
+            content,
+        })
+    }
+}
+
 impl ToTokens for UserAttrs {
     fn to_tokens(&self, out: &mut TokenStream) {
-        for UserAttr { hash, content } in &self.attrs {
+        use UserAttrContent as UAC;
+
+        for UserAttr {
+            hash_bracket,
+            path,
+            content,
+        } in &self.attrs
+        {
+            let (hash, bracket) = hash_bracket.unwrap_or_else(|| {
+                let span = path.span();
+                (Token![#](span), token::Bracket(span))
+            });
             hash.to_tokens(out);
-            content.to_tokens(out);
+            bracket.surround(out, |out| {
+                path.to_tokens(out);
+                match content {
+                    UAC::Nothing => {}
+                    UAC::Group(g) => g.to_tokens(out),
+                    UAC::EqExpr { equals, expr } => {
+                        equals.to_tokens(out);
+                        expr.to_tokens(out);
+                    }
+                }
+            })
         }
     }
 }
