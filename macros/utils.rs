@@ -953,6 +953,54 @@ impl<T: syn::spanned::Spanned> Spanned for T {
     }
 }
 
+//---------- Lookahead1::is_empty ----------
+
+/// Wrapper for `syn::parse::Lookahead` that also contains the `Input`
+///
+/// Needed for `peek_empty()`, since syn < 2.0.86 doesn't have a useful `End`
+/// and syn >= 2.0.86 has MSRV 1.61 which is > our 1.56.
+// TODO MSRV 1.61 syn 2.0.86  abolish
+pub struct Lookahead1<'i> {
+    pub la: syn::parse::Lookahead1<'i>,
+    pub input: ParseStream<'i>,
+}
+
+impl<'i> Deref for Lookahead1<'i> {
+    type Target = syn::parse::Lookahead1<'i>;
+    fn deref(&self) -> &syn::parse::Lookahead1<'i> {
+        &self.la
+    }
+}
+
+impl Lookahead1<'_> {
+    pub fn error(self) -> syn::Error {
+        self.la.error()
+    }
+}
+
+// TODO MSRV 1.61 syn 0.2.86  abolish
+pub trait ParseBufferExt {
+    fn lookahead1_dd<'r>(&'r self) -> Lookahead1<'r>;
+}
+impl<'i> ParseBufferExt for ParseBuffer<'i> {
+    fn lookahead1_dd<'r>(&'r self) -> Lookahead1<'r> {
+        Lookahead1 {
+            la: self.lookahead1(),
+            input: self,
+        }
+    }
+}
+
+pub trait PeekEmptyExt {
+    fn peek_empty(&self) -> bool;
+}
+impl PeekEmptyExt for Lookahead1<'_> {
+    fn peek_empty(&self) -> bool {
+        // TODO MSRV 1.61 syn 2.0.86  use  self.peek(syn::parse::End)
+        self.input.is_empty()
+    }
+}
+
 //---------- general keyword enum parsing ----------
 
 /// General-purpose keyword parser

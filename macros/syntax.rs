@@ -674,7 +674,7 @@ impl<O: SubstParseContext> Parse for TemplateElement<O> {
             }
             TT::Punct(_dollar) => {
                 let deescaped = deescape_orig_dollar(input)?;
-                let la = input.lookahead1();
+                let la = input.lookahead1_dd();
                 if la.peek(Token![$]) {
                     // $$
                     let dollar: Punct = input.parse()?;
@@ -852,7 +852,7 @@ impl<O: SubstParseContext> Subst<O> {
     pub fn parse_entire(input: ParseStream) -> syn::Result<Self> {
         let _dollar: Token![$] = input.parse()?;
         let deescaped = deescape_orig_dollar(input)?;
-        let la = input.lookahead1();
+        let la = input.lookahead1_dd();
         Self::parse_after_dollar(la, input, deescaped)
     }
 
@@ -1223,7 +1223,7 @@ impl ParseUsingSubkeywords for ExplicitErrorNamedArgs {
 
 impl ExplicitError {
     fn parse(input: ParseStream, kw_span: Span) -> syn::Result<Self> {
-        let la = input.lookahead1();
+        let la = input.lookahead1_dd();
 
         let (message, span) = if la.peek(syn::LitStr) {
             let message: syn::LitStr = input.parse()?;
@@ -1242,7 +1242,7 @@ impl ExplicitError {
 
             let span = span.map(|span| (span, beta_ok));
             (message, span)
-        } else if input.is_empty() {
+        } else if la.peek_empty() {
             (None, None)
         } else {
             return Err(la.error());
@@ -1279,15 +1279,14 @@ impl<O: SubstParseContext> SubstIf<O> {
             let consequence = Template::parse(&content)?;
             tests.push((condition, consequence));
 
+            let lookahead1 = input.lookahead1_dd();
+
             // (I'd like to use a lookahead here too, but it doesn't
             // accept "Nothing")
-            if input.is_empty() {
+            if lookahead1.peek_empty() {
                 // no more conditions if there is not an "else"
                 break;
-            }
-
-            let lookahead1 = input.lookahead1();
-            if lookahead1.peek(syn::Ident) {
+            } else if lookahead1.peek(syn::Ident) {
                 // this is another expansion keyword, then
                 // skipped `else if`
                 continue;
@@ -1357,13 +1356,12 @@ impl RawAttrEntry {
 
 impl Parse for RawAttr {
     fn parse(input: ParseStream) -> syn::Result<Self> {
-        if input.is_empty() {
-            return Ok(RawAttr::Default);
-        }
-
-        let la = input.lookahead1();
         let negated;
-        if la.peek(Token![!]) {
+        let la = input.lookahead1_dd();
+
+        if la.peek_empty() {
+            return Ok(RawAttr::Default);
+        } else if la.peek(Token![!]) {
             negated = Some(input.parse()?);
         } else if la.peek(Token![=]) {
             let _: Token![=] = input.parse()?;

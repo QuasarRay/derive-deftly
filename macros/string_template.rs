@@ -135,7 +135,7 @@ fn parse_tokens_since_dollar(
         let ts: TokenStream = syn::parse_str(l)?;
         let subst = Parser::parse2(
             |input: ParseStream<'_>| {
-                let la = input.lookahead1();
+                let la = input.lookahead1_dd();
                 Subst::<Accumulator>::parse_after_dollar(
                     la,
                     input,

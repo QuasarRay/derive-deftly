@@ -26,7 +26,7 @@ pub use strum::IntoEnumIterator as _;
 pub use strum::{AsRefStr, Display};
 pub use strum::{EnumIter, EnumString};
 pub use syn::ext::IdentExt;
-pub use syn::parse::{Lookahead1, Parse, ParseBuffer, ParseStream, Parser};
+pub use syn::parse::{Parse, ParseBuffer, ParseStream, Parser};
 pub use syn::punctuated::Punctuated;
 pub use syn::token;
 pub use syn::Token;
@@ -45,9 +45,10 @@ pub use super::utils::{
     braced_group, delimit_token_group, dummy_path, engine_macro_name,
     group_clone_set_stream, group_new_with_span, respan_hygiene, spans_join,
     typepath_add_missing_argument_colons, DocAttributes, ErrorAccumulator,
-    ErrorGenerator, ErrorLoc, Grouping, IdentAny, MacroExport, MakeError,
-    ModuleName, ModulePath, Spanned, TemplateName, TemplatePath,
-    ToTokensPunctComposable, TokenOutputTrimmer, WantPunctComposable,
+    ErrorGenerator, ErrorLoc, Grouping, IdentAny, Lookahead1, MacroExport,
+    MakeError, ModuleName, ModulePath, ParseBufferExt as _, PeekEmptyExt as _,
+    Spanned, TemplateName, TemplatePath, ToTokensPunctComposable,
+    TokenOutputTrimmer, WantPunctComposable,
 };
 
 pub(super) use super::{
