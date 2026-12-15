@@ -7,6 +7,9 @@ use derive_deftly::{derive_deftly_adhoc, Deftly};
 #[derive(Deftly)]
 #[derive_deftly_adhoc]
 #[deftly(block_expr = { let val = 42; val })]
+#[deftly(xatt = deftly(Copy), xatt = deftly(Clone))]
+#[deftly(xatt = { deftly(Eq, PartialEq), deftly(Hash) })]
+#[deftly(xatt = { #[deftly(Ord)] #[deftly(PartialOrd)] })]
 struct IgnoredThings {
     #[deftly(prefix = "pfx")]
     #[deftly(multi(hi, there(wombat), path::suffix = "sfx"))]
@@ -44,6 +47,11 @@ derive_deftly_adhoc! {
     fn ${tmeta(absent) as ident, default { defaulted }}() {}
 
     const BLOCK_EXPR: i32 = ${tmeta(block_expr) as expr};
+
+    #[derive(Deftly)]
+    #[derive_deftly_adhoc]
+    ${tmeta(xatt) as attrs}
+    struct X;
 }
 
 fn main() {}

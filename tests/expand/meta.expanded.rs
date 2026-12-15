@@ -3,6 +3,9 @@
 use derive_deftly::{derive_deftly_adhoc, Deftly};
 #[derive_deftly_adhoc]
 #[deftly(block_expr = {let val = 42;val})]
+#[deftly(xatt = deftly(Copy), xatt = deftly(Clone))]
+#[deftly(xatt = {deftly(Eq, PartialEq), deftly(Hash)})]
+#[deftly(xatt = {#[deftly(Ord)]#[deftly(PartialOrd)]})]
 struct IgnoredThings {
     #[deftly(prefix = "pfx")]
     #[deftly(multi(hi, there(wombat), path::suffix = "sfx"))]
@@ -20,4 +23,12 @@ const BLOCK_EXPR: i32 = ({
     let val = 42;
     val
 });
+#[derive_deftly_adhoc]
+#[deftly(Copy)]
+#[deftly(Clone)]
+#[deftly(Eq, PartialEq)]
+#[deftly(Hash)]
+#[deftly(Ord)]
+#[deftly(PartialOrd)]
+struct X;
 fn main() {}
