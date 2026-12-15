@@ -1649,7 +1649,7 @@ enum UserAttrContent {
 
 impl Parse for UserAttrs {
     fn parse(input: ParseStream) -> syn::Result<Self> {
-        let la = input.lookahead1();
+        let la = input.lookahead1_dd();
         let mut attrs = vec![];
         if la.peek(Ident::peek_any) || la.peek(Token![::]) {
             // Un-bracketed form - no `#[ ]`.  (Might be within `{ }`, or not.)
@@ -1666,7 +1666,7 @@ impl Parse for UserAttrs {
                 let bracket = bracketed!(content in input);
                 attrs.push(UserAttr::parse(&content, Some((hash, bracket)))?);
             }
-        } else if input.is_empty() {
+        } else if la.peek_empty() {
         } else {
             return Err(la.error());
         }
