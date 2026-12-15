@@ -7,6 +7,7 @@ use derive_deftly::{derive_deftly_adhoc, Deftly};
 #[derive(Deftly)]
 #[derive_deftly_adhoc]
 #[deftly(block_expr = { let val = 42; val })]
+#[deftly(xatt = ::std::derive(Deftly), xatt = derive_deftly_adhoc)]
 #[deftly(xatt = deftly(Copy), xatt = deftly(Clone))]
 #[deftly(xatt = { deftly(Eq, PartialEq), deftly(Hash) })]
 #[deftly(xatt = { #[deftly(Ord)] #[deftly(PartialOrd)] })]
@@ -48,8 +49,6 @@ derive_deftly_adhoc! {
 
     const BLOCK_EXPR: i32 = ${tmeta(block_expr) as expr};
 
-    #[derive(Deftly)]
-    #[derive_deftly_adhoc]
     ${tmeta(xatt) as attrs}
     struct X;
 }
