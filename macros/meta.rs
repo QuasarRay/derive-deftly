@@ -1651,7 +1651,7 @@ impl Parse for UserAttrs {
     fn parse(input: ParseStream) -> syn::Result<Self> {
         let la = input.lookahead1();
         let mut attrs = vec![];
-        if la.peek(Ident::peek_any) {
+        if la.peek(Ident::peek_any) || la.peek(Token![::]) {
             // Un-bracketed form - no `#[ ]`.  (Might be within `{ }`, or not.)
             attrs.extend(
                 Punctuated::<UserAttr, Token![,]>::parse_terminated_with(

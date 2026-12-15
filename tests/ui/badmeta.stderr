@@ -548,7 +548,7 @@ error: missing `as ...` in meta expansion
 236 |     ${if false { ${tmeta(missing)} }} // forgot `as`, but unreachable
     |                    ^^^^^
 
-error: expected identifier or `#`
+error: expected one of: identifier, `::`, `#`
    --> ui/badmeta.rs:16:20
     |
  16 |   #[deftly(integer = "42", with_suffix = "42"x)]
