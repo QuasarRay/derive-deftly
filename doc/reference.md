@@ -743,7 +743,8 @@ Accesses macro parameters passed via `#[deftly(...)]` attributes.
 
       * `attrname ... , attrname ...`
         where `attrname`s are paths,
-        and `...` is anything not containing commas.
+        and `...` is optional attribute input
+        (["AttrInput<sup>?</sup>"](https://doc.rust-lang.org/stable/reference/attributes.html)).
         Each `attrname ...` becomes `#[attrname ...]` in the expansion.
 
         (With the bare `NAME = VALUE` syntax, the value can only

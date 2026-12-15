@@ -570,11 +570,11 @@ error: failed to parse attribute value `42` as attrs (here in template)
 242 |     ${tmeta(integer) as attrs}
     |       ^^^^^^^^^^^^^
 
-error: expected one of `(`, `::`, `=`, `[`, `]`, or `{`, found `!`
+error: expected one of: `,`, curly braces, square brackets, parentheses, `=`
    --> ui/badmeta.rs:18:40
     |
  18 |   #[deftly(xattr = { rust_does_not_allow ! })]
-    |                                          ^ expected one of `(`, `::`, `=`, `[`, `]`, or `{`
+    |                                          ^
 ...
 246 | / derive_deftly_adhoc! {
 247 | |     DataType beta_deftly:
@@ -585,3 +585,30 @@ error: expected one of `(`, `::`, `=`, `[`, `]`, or `{`, found `!`
     | |_- in this macro invocation
     |
     = note: this error originates in the macro `derive_deftly_driver_DataType` which comes from the expansion of the macro `derive_deftly_adhoc` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: failed to parse attribute value `rust_does_not_allow!` as attrs (here in template)
+   --> ui/badmeta.rs:249:7
+    |
+249 |     ${tmeta(xattr) as attrs}
+    |       ^^^^^^^^^^^
+
+error: expected one of: `,`, curly braces, square brackets, parentheses, `=`
+   --> ui/badmeta.rs:18:40
+    |
+ 18 |   #[deftly(xattr = { rust_does_not_allow ! })]
+    |                                          ^
+...
+253 | / derive_deftly_adhoc! {
+254 | |     DataType beta_deftly:
+255 | |
+256 | |     ${ignore ${tmeta(xattr) as attrs}} // XXXX wrongly accepted!
+257 | | }
+    | |_- in this macro invocation
+    |
+    = note: this error originates in the macro `derive_deftly_driver_DataType` which comes from the expansion of the macro `derive_deftly_adhoc` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: failed to parse attribute value `rust_does_not_allow!` as attrs (here in template)
+   --> ui/badmeta.rs:256:16
+    |
+256 |     ${ignore ${tmeta(xattr) as attrs}} // XXXX wrongly accepted!
+    |                ^^^^^^^^^^^

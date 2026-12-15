@@ -1625,11 +1625,27 @@ struct UserAttrs {
     attrs: Vec<UserAttr>,
 }
 
+type UserAttrHashBracket = Option<(Token![#], token::Bracket)>;
+
 #[derive(Debug)]
 struct UserAttr {
     hash: Token![#],
     bracket: token::Bracket,
-    content: TokenStream,
+    path: syn::Path,
+    content: UserAttrContent,
+}
+
+/// Optional "AttrInput" as per the Reference
+///
+/// <https://doc.rust-lang.org/stable/reference/attributes.html>
+#[derive(Debug)]
+enum UserAttrContent {
+    /// AttrInput is absent
+    Nothing,
+    /// AttrInput is DelimTokenTree
+    Group(Group),
+    /// AttrInput is `=` Expresion
+    EqExpr { equals: Token![=], expr: syn::Expr },
 }
 
 impl Parse for UserAttrs {
@@ -1637,34 +1653,19 @@ impl Parse for UserAttrs {
         let la = input.lookahead1();
         let mut attrs = vec![];
         if la.peek(Ident::peek_any) {
-            while !input.is_empty() {
-                let mut content = TokenStream::new();
-                let kw: IdentAny = input.parse()?;
-                let span = kw.span();
-                content.extend([TT::Ident(kw.0)]);
-                loop {
-                    if input.peek(Token![,]) {
-                        let _: Token![,] = input.parse()?;
-                        break;
-                    }
-                    if input.is_empty() {
-                        break;
-                    }
-                    let tt: TokenTree = input.parse()?;
-                    content.extend([tt]);
-                }
-                let hash = Token![#](span);
-                let bracket = token::Bracket(span);
-                attrs.push(UserAttr { hash, bracket, content });
-                // We have eaten the comma, or found EOF
-            }
+            // Un-bracketed form - no `#[ ]`.  (Might be within `{ }`, or not.)
+            attrs.extend(
+                Punctuated::<UserAttr, Token![,]>::parse_terminated_with(
+                    input,
+                    |input| UserAttr::parse(input, None),
+                )?,
+            )
         } else if la.peek(Token![#]) {
             while !input.is_empty() {
                 let hash = input.parse()?;
                 let content;
                 let bracket = bracketed!(content in input);
-                let content = content.parse()?;
-                attrs.push(UserAttr { hash, bracket, content });
+                attrs.push(UserAttr::parse(&content, Some((hash, bracket)))?);
             }
         } else if input.is_empty() {
         } else {
@@ -1674,18 +1675,71 @@ impl Parse for UserAttrs {
     }
 }
 
+impl UserAttr {
+    /// Parses "Attr" as per the reference
+    ///
+    /// `hash` is the `#` if there was one.  Otherwise we'll invent
+    /// one from the path.
+    fn parse(
+        input: ParseStream,
+        hash_bracket: UserAttrHashBracket,
+    ) -> syn::Result<Self> {
+        use token::{Brace, Bracket, Paren};
+        use UserAttrContent as UAC;
+
+        let path = syn::Path::parse_mod_style(input)?;
+
+        let la = input.lookahead1_dd();
+        let content = if la.peek_empty() || la.peek(Token![,]) {
+            UAC::Nothing
+        } else if la.peek(Brace) || la.peek(Bracket) || la.peek(Paren) {
+            UAC::Group(input.parse()?)
+        } else if la.peek(Token![=]) {
+            UAC::EqExpr {
+                equals: input.parse()?,
+                expr: input.parse()?,
+            }
+        } else {
+            return Err(la.error());
+        };
+
+        let (hash, bracket) = hash_bracket.unwrap_or_else(|| {
+            let span = path.span();
+            (Token![#](span), token::Bracket(span))
+        });
+
+        Ok(UserAttr {
+            hash,
+            bracket,
+            path,
+            content,
+        })
+    }
+}
+
 impl ToTokens for UserAttrs {
     fn to_tokens(&self, out: &mut TokenStream) {
+        use UserAttrContent as UAC;
+
         for UserAttr {
             hash,
             bracket,
+            path,
             content,
         } in &self.attrs
         {
             hash.to_tokens(out);
             bracket.surround(out, |out| {
-                content.to_tokens(out);
-            });
+                path.to_tokens(out);
+                match content {
+                    UAC::Nothing => {}
+                    UAC::Group(g) => g.to_tokens(out),
+                    UAC::EqExpr { equals, expr } => {
+                        equals.to_tokens(out);
+                        expr.to_tokens(out);
+                    }
+                }
+            })
         }
     }
 }
