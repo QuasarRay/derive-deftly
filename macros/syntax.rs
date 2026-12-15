@@ -1279,14 +1279,14 @@ impl<O: SubstParseContext> SubstIf<O> {
             let consequence = Template::parse(&content)?;
             tests.push((condition, consequence));
 
+            let lookahead1 = input.lookahead1();
+
             // (I'd like to use a lookahead here too, but it doesn't
             // accept "Nothing")
             if input.is_empty() {
                 // no more conditions if there is not an "else"
                 break;
             }
-
-            let lookahead1 = input.lookahead1();
             if lookahead1.peek(syn::Ident) {
                 // this is another expansion keyword, then
                 // skipped `else if`
@@ -1357,12 +1357,12 @@ impl RawAttrEntry {
 
 impl Parse for RawAttr {
     fn parse(input: ParseStream) -> syn::Result<Self> {
+        let negated;
+        let la = input.lookahead1();
+
         if input.is_empty() {
             return Ok(RawAttr::Default);
         }
-
-        let la = input.lookahead1();
-        let negated;
         if la.peek(Token![!]) {
             negated = Some(input.parse()?);
         } else if la.peek(Token![=]) {
