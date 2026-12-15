@@ -10,6 +10,14 @@ use derive_deftly::{derive_deftly_adhoc, Deftly};
 #[deftly(xatt = deftly(Copy), xatt = deftly(Clone))]
 #[deftly(xatt = { deftly(Eq, PartialEq), deftly(Hash) })]
 #[deftly(xatt = { #[deftly(Ord)] #[deftly(PartialOrd)] })]
+#[deftly(xatt =
+         /// doc comment bare 1
+         /// doc comment bare 2
+)]
+#[deftly(xatt = {
+    /// doc comment braced 1
+    /// doc comment braced 2
+} )]
 struct IgnoredThings {
     #[deftly(prefix = "pfx")]
     #[deftly(multi(hi, there(wombat), path::suffix = "sfx"))]
