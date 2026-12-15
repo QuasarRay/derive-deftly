@@ -302,6 +302,12 @@ error: unexpected end of input, un-bracked, un-quoted meta values may not be emp
    |
    = note: this error originates in the macro `::derive_deftly::derive_deftly_engine` (in Nightly builds, run with -Z macro-backtrace for more info)
 
+error: expected one of: `=`, parentheses, `,`
+  --> ui/badmeta.rs:84:17
+   |
+84 | #[deftly(value2 ^)]
+   |                 ^
+
 error: un-braced, un-quoted meta values may not contain any of `<` `>` `=`; write `= { ... }` instead
   --> ui/badmeta.rs:89:27
    |

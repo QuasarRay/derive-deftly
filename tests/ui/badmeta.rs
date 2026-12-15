@@ -79,10 +79,10 @@ struct MetaValueBareForbidden;
 #[deftly(value2 = )]
 struct MetaValueBareForbidden2;
 
-
-
-
-
+#[derive(Deftly)]
+#[derive_deftly_adhoc]
+#[deftly(value2 ^)]
+struct MetaValueBroken;
 
 #[derive(Deftly)]
 #[derive_deftly_adhoc]
