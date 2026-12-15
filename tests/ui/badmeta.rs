@@ -1,3 +1,5 @@
+
+
 use derive_deftly::{
     define_derive_deftly, define_derive_deftly_module, derive_deftly_adhoc,
     Deftly,
@@ -13,6 +15,7 @@ use derive_deftly::{
 #[deftly(several_inner(several = "first", several = "second"))]
 #[deftly(integer = "42", with_suffix = "42"x)]
 #[deftly(int128 = "0x12345678_12345678_12345678_12345678")]
+
 struct DataType {}
 
 derive_deftly_adhoc! {
