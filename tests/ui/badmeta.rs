@@ -236,4 +236,11 @@ derive_deftly_adhoc! {
     ${if false { ${tmeta(missing)} }} // forgot `as`, but unreachable
 }
 
+derive_deftly_adhoc! {
+    DataType beta_deftly:
+
+    ${tmeta(integer) as attrs}
+    struct BadAttrs;
+}
+
 fn main() {}
