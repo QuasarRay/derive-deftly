@@ -1286,8 +1286,7 @@ impl<O: SubstParseContext> SubstIf<O> {
             if lookahead1.peek_empty() {
                 // no more conditions if there is not an "else"
                 break;
-            }
-            if lookahead1.peek(syn::Ident) {
+            } else if lookahead1.peek(syn::Ident) {
                 // this is another expansion keyword, then
                 // skipped `else if`
                 continue;
@@ -1362,8 +1361,7 @@ impl Parse for RawAttr {
 
         if la.peek_empty() {
             return Ok(RawAttr::Default);
-        }
-        if la.peek(Token![!]) {
+        } else if la.peek(Token![!]) {
             negated = Some(input.parse()?);
         } else if la.peek(Token![=]) {
             let _: Token![=] = input.parse()?;
