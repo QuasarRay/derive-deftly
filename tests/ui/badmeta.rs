@@ -250,4 +250,10 @@ derive_deftly_adhoc! {
     struct BadAttrs2;
 }
 
+derive_deftly_adhoc! {
+    DataType beta_deftly:
+
+    ${ignore ${tmeta(xattr) as attrs}} // XXXX wrongly accepted!
+}
+
 fn main() {}
