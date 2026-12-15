@@ -1,4 +1,4 @@
-
+#![allow(unused_macros)] // errors capriciously cause unused warnings
 
 use derive_deftly::{
     define_derive_deftly, define_derive_deftly_module, derive_deftly_adhoc,
