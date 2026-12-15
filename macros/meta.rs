@@ -1629,8 +1629,7 @@ type UserAttrHashBracket = Option<(Token![#], token::Bracket)>;
 
 #[derive(Debug)]
 struct UserAttr {
-    hash: Token![#],
-    bracket: token::Bracket,
+    hash_bracket: UserAttrHashBracket,
     path: syn::Path,
     content: UserAttrContent,
 }
@@ -1703,14 +1702,8 @@ impl UserAttr {
             return Err(la.error());
         };
 
-        let (hash, bracket) = hash_bracket.unwrap_or_else(|| {
-            let span = path.span();
-            (Token![#](span), token::Bracket(span))
-        });
-
         Ok(UserAttr {
-            hash,
-            bracket,
+            hash_bracket,
             path,
             content,
         })
@@ -1722,12 +1715,15 @@ impl ToTokens for UserAttrs {
         use UserAttrContent as UAC;
 
         for UserAttr {
-            hash,
-            bracket,
+            hash_bracket,
             path,
             content,
         } in &self.attrs
         {
+            let (hash, bracket) = hash_bracket.unwrap_or_else(|| {
+                let span = path.span();
+                (Token![#](span), token::Bracket(span))
+            });
             hash.to_tokens(out);
             bracket.surround(out, |out| {
                 path.to_tokens(out);
