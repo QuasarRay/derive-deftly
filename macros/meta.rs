@@ -1620,10 +1620,12 @@ impl<'l> FoundNode<'l> {
 
 //---------- UserAttrs - values for `as attrs` ----------
 
+#[derive(Debug)]
 struct UserAttrs {
     attrs: Vec<UserAttr>,
 }
 
+#[derive(Debug)]
 struct UserAttr {
     hash: Token![#],
     content: Group,
