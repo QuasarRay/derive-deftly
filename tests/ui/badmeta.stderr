@@ -303,122 +303,122 @@ error: unexpected end of input, un-bracked, un-quoted meta values may not be emp
    = note: this error originates in the macro `::derive_deftly::derive_deftly_engine` (in Nightly builds, run with -Z macro-backtrace for more info)
 
 error: un-braced, un-quoted meta values may not contain any of `<` `>` `=`; write `= { ... }` instead
-  --> ui/badmeta.rs:84:27
+  --> ui/badmeta.rs:89:27
    |
-84 | #[deftly(value3 = setting = inner_value)]
+89 | #[deftly(value3 = setting = inner_value)]
    |                           ^
 
 error: meta_quoted is a beta feature; the beta_deftly option must also be specified
-  --> ui/badmeta.rs:93:56
+  --> ui/badmeta.rs:98:56
    |
-93 | define_derive_deftly! { export MetaQuotedOptionNoBeta1 meta_quoted strip: }
+98 | define_derive_deftly! { export MetaQuotedOptionNoBeta1 meta_quoted strip: }
    |                                                        ^^^^^^^^^^^
 
 error: meta_quoted is a beta feature; the beta_deftly option must also be specified
-  --> ui/badmeta.rs:94:56
+  --> ui/badmeta.rs:99:56
    |
-94 | define_derive_deftly! { export MetaQuotedOptionNoBeta2 meta_quoted retain: }
+99 | define_derive_deftly! { export MetaQuotedOptionNoBeta2 meta_quoted retain: }
    |                                                        ^^^^^^^^^^^
 
 error: only beta_deftly is allowed in module definitions
-  --> ui/badmeta.rs:95:56
-   |
-95 | define_derive_deftly_module! { export MetaQuotedModule meta_quoted retain: }
-   |                                                        ^^^^^^^^^^^
-
-error: expected identifier
-  --> ui/badmeta.rs:99:18
-   |
-99 | #[deftly(barelit("42"))]
-   |                  ^^^^
-
-error: expected identifier
-   --> ui/badmeta.rs:104:16
+   --> ui/badmeta.rs:100:56
     |
-104 | #[deftly(multi("1", "2"))]
+100 | define_derive_deftly_module! { export MetaQuotedModule meta_quoted retain: }
+    |                                                        ^^^^^^^^^^^
+
+error: expected identifier
+   --> ui/badmeta.rs:104:18
+    |
+104 | #[deftly(barelit("42"))]
+    |                  ^^^^
+
+error: expected identifier
+   --> ui/badmeta.rs:109:16
+    |
+109 | #[deftly(multi("1", "2"))]
     |                ^^^
 
 error: expected identifier
-   --> ui/badmeta.rs:99:18
+   --> ui/badmeta.rs:104:18
     |
- 99 |   #[deftly(barelit("42"))]
+104 |   #[deftly(barelit("42"))]
     |                    ^^^^
 ...
-107 | / derive_deftly_adhoc! {
-108 | |     WithBareLit:
-109 | |     struct ${paste Bad ${tmeta(barelit) as str}};
-110 | | }
+112 | / derive_deftly_adhoc! {
+113 | |     WithBareLit:
+114 | |     struct ${paste Bad ${tmeta(barelit) as str}};
+115 | | }
     | |_- in this macro invocation
     |
     = note: this error originates in the macro `derive_deftly_driver_WithBareLit` which comes from the expansion of the macro `derive_deftly_adhoc` (in Nightly builds, run with -Z macro-backtrace for more info)
 
 error: expected identifier
-   --> ui/badmeta.rs:104:16
+   --> ui/badmeta.rs:109:16
     |
-104 |   #[deftly(multi("1", "2"))]
+109 |   #[deftly(multi("1", "2"))]
     |                  ^^^
 ...
-112 | / derive_deftly_adhoc! {
-113 | |     WithBareLitMulti:
-114 | |     struct ${paste Bad ${tmeta(multi) as str}};
-115 | | }
+117 | / derive_deftly_adhoc! {
+118 | |     WithBareLitMulti:
+119 | |     struct ${paste Bad ${tmeta(multi) as str}};
+120 | | }
     | |_- in this macro invocation
     |
     = note: this error originates in the macro `derive_deftly_driver_WithBareLitMulti` which comes from the expansion of the macro `derive_deftly_adhoc` (in Nightly builds, run with -Z macro-backtrace for more info)
 
 error: expected path segment after `::`
-   --> ui/badmeta.rs:119:49
+   --> ui/badmeta.rs:124:49
     |
-119 |     struct ${paste Bad ${tmeta(std::cell::Cell::<String>::ne)w as str}};
+124 |     struct ${paste Bad ${tmeta(std::cell::Cell::<String>::ne)w as str}};
     |                                                 ^
 
 error: expected path segment after `::`
-   --> ui/badmeta.rs:125:27
+   --> ui/badmeta.rs:130:27
     |
-125 | #[deftly(std::cell::Cell::<String>::new)]
+130 | #[deftly(std::cell::Cell::<String>::new)]
     |                           ^
 
 error: expected path segment after `::`
-   --> ui/badmeta.rs:125:27
+   --> ui/badmeta.rs:130:27
     |
-125 |   #[deftly(std::cell::Cell::<String>::new)]
+130 |   #[deftly(std::cell::Cell::<String>::new)]
     |                             ^
 ...
-128 | / derive_deftly_adhoc! {
-129 | |     WithFunkyPath:
-130 | | }
+133 | / derive_deftly_adhoc! {
+134 | |     WithFunkyPath:
+135 | | }
     | |_- in this macro invocation
     |
     = note: this error originates in the macro `derive_deftly_driver_WithFunkyPath` which comes from the expansion of the macro `derive_deftly_adhoc` (in Nightly builds, run with -Z macro-backtrace for more info)
 
 error: missing parameters to expansion keyword (NB: argument must be within { })
-   --> ui/badmeta.rs:139:6
+   --> ui/badmeta.rs:144:6
     |
-139 |     $tmeta(something)
+144 |     $tmeta(something)
     |      ^^^^^
 
 error: missing parameters to condition
-   --> ui/badmeta.rs:140:10
+   --> ui/badmeta.rs:145:10
     |
-140 |     ${if tmeta}
+145 |     ${if tmeta}
     |          ^^^^^
 
 error: unknown option in `${Xmeta }`
-   --> ui/badmeta.rs:142:24
+   --> ui/badmeta.rs:147:24
     |
-142 |     ${tmeta(something) unknown_option}
+147 |     ${tmeta(something) unknown_option}
     |                        ^^^^^^^^^^^^^^
 
 error: expected curly braces
-   --> ui/badmeta.rs:143:27
+   --> ui/badmeta.rs:148:27
     |
-143 |     ${if tmeta(something) unknown_option {}}
+148 |     ${if tmeta(something) unknown_option {}}
     |                           ^^^^^^^^^^^^^^
 
 error: missing `as ...` in meta expansion
-   --> ui/badmeta.rs:149:7
+   --> ui/badmeta.rs:154:7
     |
-149 |     ${tmeta(dot)} // forgot `.. as`, so `"."` not even parsed
+154 |     ${tmeta(dot)} // forgot `.. as`, so `"."` not even parsed
     |       ^^^^^
 
 error: comparison of string/byte/character literals with suffixes is not supported (literal)
@@ -427,24 +427,24 @@ error: comparison of string/byte/character literals with suffixes is not support
  14 |   #[deftly(integer = "42", with_suffix = "42"x)]
     |                                          ^^^^^
 ...
-152 | / derive_deftly_adhoc! {
-153 | |     DataType:
-154 | |     ${if approx_equal("42", ${tmeta(with_suffix) as str}) {}}
-155 | | }
+157 | / derive_deftly_adhoc! {
+158 | |     DataType:
+159 | |     ${if approx_equal("42", ${tmeta(with_suffix) as str}) {}}
+160 | | }
     | |_- in this macro invocation
     |
     = note: this error originates in the macro `derive_deftly_driver_DataType` which comes from the expansion of the macro `derive_deftly_adhoc` (in Nightly builds, run with -Z macro-backtrace for more info)
 
 error: comparison of string/byte/character literals with suffixes is not supported (comparison)
-   --> ui/badmeta.rs:154:10
+   --> ui/badmeta.rs:159:10
     |
-154 |     ${if approx_equal("42", ${tmeta(with_suffix) as str}) {}}
+159 |     ${if approx_equal("42", ${tmeta(with_suffix) as str}) {}}
     |          ^^^^^^^^^^^^
 
 error: integer literal comparison with both values >u64 is not supported (left: number too large to fit in target type)
-   --> ui/badmeta.rs:158:23
+   --> ui/badmeta.rs:163:23
     |
-158 |     ${if approx_equal(0x12345678_12345678_12345678_aaaaaaaa,
+163 |     ${if approx_equal(0x12345678_12345678_12345678_aaaaaaaa,
     |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 error: integer literal comparison with both values >u64 is not supported (right: number too large to fit in target type)
@@ -453,69 +453,69 @@ error: integer literal comparison with both values >u64 is not supported (right:
  15 |   #[deftly(int128 = "0x12345678_12345678_12345678_12345678")]
     |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 ...
-156 | / derive_deftly_adhoc! {
-157 | |     DataType:
-158 | |     ${if approx_equal(0x12345678_12345678_12345678_aaaaaaaa,
-159 | |                       ${tmeta(int128) as token_stream}) {}}
-160 | | }
+161 | / derive_deftly_adhoc! {
+162 | |     DataType:
+163 | |     ${if approx_equal(0x12345678_12345678_12345678_aaaaaaaa,
+164 | |                       ${tmeta(int128) as token_stream}) {}}
+165 | | }
     | |_- in this macro invocation
     |
     = note: this error originates in the macro `derive_deftly_driver_DataType` which comes from the expansion of the macro `derive_deftly_adhoc` (in Nightly builds, run with -Z macro-backtrace for more info)
 
 error: integer literal comparison with both values >u64 is not supported (comparison)
-   --> ui/badmeta.rs:158:10
+   --> ui/badmeta.rs:163:10
     |
-158 |     ${if approx_equal(0x12345678_12345678_12345678_aaaaaaaa,
+163 |     ${if approx_equal(0x12345678_12345678_12345678_aaaaaaaa,
     |          ^^^^^^^^^^^^
 
 error: beta derive-deftly feature used, without `beta_deftly` template option
-   --> ui/badmeta.rs:163:22
+   --> ui/badmeta.rs:168:22
     |
-163 |     ${fmeta(missing) default { 42 }}
+168 |     ${fmeta(missing) default { 42 }}
     |                      ^^^^^^^
 
 error: expected parentheses
-   --> ui/badmeta.rs:173:13
+   --> ui/badmeta.rs:178:13
     |
-173 |     ${tmeta as token_stream}
+178 |     ${tmeta as token_stream}
     |             ^^
 
 error: meta attribute provided as unit (flag), but is used only with default values, so the unit is ignored
-   --> ui/badmeta.rs:182:10
+   --> ui/badmeta.rs:187:10
     |
-182 | #[deftly(unit)]
+187 | #[deftly(unit)]
     |          ^^^^
 
 error: force failure (in this data structure)
-   --> ui/badmeta.rs:190:1
+   --> ui/badmeta.rs:195:1
     |
-190 | / #[derive_deftly(UnusedDueToError)]
-191 | | #[deftly(unused)] // shouldn't be reported, since template has error
-192 | | struct UnusedDueToError;
+195 | / #[derive_deftly(UnusedDueToError)]
+196 | | #[deftly(unused)] // shouldn't be reported, since template has error
+197 | | struct UnusedDueToError;
     | |________________________^
 
 error: force failure (template error message)
-   --> ui/badmeta.rs:187:13
+   --> ui/badmeta.rs:192:13
     |
-185 | / define_derive_deftly! {
-186 | |     UnusedDueToError beta_deftly:
-187 | |     ${error "force failure"}
+190 | / define_derive_deftly! {
+191 | |     UnusedDueToError beta_deftly:
+192 | |     ${error "force failure"}
     | |             ^^^^^^^^^^^^^^^
-188 | | }
+193 | | }
     | |_- this error originates in the macro `derive_deftly_template_UnusedDueToError` which comes from the expansion of the derive macro `Deftly`
-189 |   #[derive(Deftly)]
+194 |   #[derive(Deftly)]
     |            ------ in this derive macro expansion
 
 error: expected `!`
-   --> ui/badmeta.rs:196:9
+   --> ui/badmeta.rs:201:9
     |
-194 | / define_derive_deftly! {
-195 | |     UnusedDueToSyntax beta_deftly, expect items:
-196 | |     not item;
+199 | / define_derive_deftly! {
+200 | |     UnusedDueToSyntax beta_deftly, expect items:
+201 | |     not item;
     | |         ^^^^
-197 | | }
+202 | | }
     | |_- this error originates in the macro `derive_deftly_template_UnusedDueToSyntax` which comes from the expansion of the derive macro `Deftly`
-198 |   #[derive(Deftly)]
+203 |   #[derive(Deftly)]
     |            ------ in this derive macro expansion
 
 error: expected one of `!` or `::`, found `item`
@@ -525,27 +525,27 @@ error: expected one of `!` or `::`, found `item`
   |     ^^^^ expected one of `!` or `::`
 
 error: meta attribute provided, and (conditionally) recognised; but not used in these particular circumstances
-   --> ui/badmeta.rs:215:20
+   --> ui/badmeta.rs:220:20
     |
-215 |     #[deftly(thing(x))]
+220 |     #[deftly(thing(x))]
     |                    ^
 
 error: meta attribute provided, but not recognised; template only uses it as a container
-   --> ui/badmeta.rs:222:20
+   --> ui/badmeta.rs:227:20
     |
-222 |     #[deftly(thing(x = "x"))]
+227 |     #[deftly(thing(x = "x"))]
     |                    ^
 
 error: missing `as ...` in meta expansion
-   --> ui/badmeta.rs:228:20
+   --> ui/badmeta.rs:233:20
     |
-228 |     ${if false { ${tmeta(missing)} }} // forgot `as`, but unreachable
+233 |     ${if false { ${tmeta(missing)} }} // forgot `as`, but unreachable
     |                    ^^^^^
 
 warning: unused macro definition: `derive_deftly_template_WrongRequestSyntax`
-   --> ui/badmeta.rs:137:5
+   --> ui/badmeta.rs:142:5
     |
-137 |     WrongRequestSyntax:
+142 |     WrongRequestSyntax:
     |     ^^^^^^^^^^^^^^^^^^
     |
     = note: `#[warn(unused_macros)]` (part of `#[warn(unused)]`) on by default
