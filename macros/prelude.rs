@@ -48,6 +48,7 @@ pub use super::utils::{
     ErrorGenerator, ErrorLoc, Grouping, IdentAny, MacroExport, MakeError,
     ModuleName, ModulePath, Spanned, TemplateName, TemplatePath,
     ToTokensPunctComposable, TokenOutputTrimmer, WantPunctComposable,
+    PeekEmptyExt as _,
 };
 
 pub(super) use super::{

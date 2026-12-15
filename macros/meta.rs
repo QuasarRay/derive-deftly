@@ -649,7 +649,7 @@ impl Parse for PreprocessedTree {
         } else if la.peek(token::Paren) {
             let list = input.call(PreprocessedContentList::parse_outer)?;
             PC::List(list)
-        } else if la.peek(Token![,]) || input.is_empty() {
+        } else if la.peek(Token![,]) || la.peek_empty() {
             PC::Unit
         } else {
             return Err(la.error());

@@ -1242,7 +1242,7 @@ impl ExplicitError {
 
             let span = span.map(|span| (span, beta_ok));
             (message, span)
-        } else if input.is_empty() {
+        } else if la.peek_empty() {
             (None, None)
         } else {
             return Err(la.error());
@@ -1283,7 +1283,7 @@ impl<O: SubstParseContext> SubstIf<O> {
 
             // (I'd like to use a lookahead here too, but it doesn't
             // accept "Nothing")
-            if input.is_empty() {
+            if lookahead1.peek_empty() {
                 // no more conditions if there is not an "else"
                 break;
             }
@@ -1360,7 +1360,7 @@ impl Parse for RawAttr {
         let negated;
         let la = input.lookahead1();
 
-        if input.is_empty() {
+        if la.peek_empty() {
             return Ok(RawAttr::Default);
         }
         if la.peek(Token![!]) {

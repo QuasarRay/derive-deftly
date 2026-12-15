@@ -953,6 +953,17 @@ impl<T: syn::spanned::Spanned> Spanned for T {
     }
 }
 
+//---------- Lookahead1::is_empty ----------
+
+pub trait PeekEmptyExt {
+    fn peek_empty(&self) -> bool;
+}
+impl PeekEmptyExt for Lookahead1<'_> {
+    fn peek_empty(&self) -> bool {
+        self.peek(syn::parse::End)
+    }
+}
+
 //---------- general keyword enum parsing ----------
 
 /// General-purpose keyword parser
