@@ -118,7 +118,7 @@ macro_rules! error_generator { { $msg:expr } => {
 pub fn braced_group(
     brace_span: Span,
     f: impl FnOnce(&mut TokenAccumulator) -> syn::Result<()>,
-) -> syn::Result<proc_macro2::Group> {
+) -> syn::Result<Group> {
     delimit_token_group(Delimiter::Brace, brace_span, f)
 }
 
@@ -126,7 +126,7 @@ pub fn delimit_token_group(
     delim: Delimiter,
     delim_span: Span,
     f: impl FnOnce(&mut TokenAccumulator) -> syn::Result<()>,
-) -> syn::Result<proc_macro2::Group> {
+) -> syn::Result<Group> {
     let mut out = TokenAccumulator::default();
     f(&mut out)?;
     let out = group_new_with_span(delim, delim_span, out.tokens()?);
@@ -178,17 +178,17 @@ pub fn group_new_with_span(
     delimiter: Delimiter,
     span: Span,
     ts: TokenStream,
-) -> proc_macro2::Group {
-    let mut g_out = proc_macro2::Group::new(delimiter, ts);
+) -> Group {
+    let mut g_out = Group::new(delimiter, ts);
     g_out.set_span(span);
     g_out
 }
 
 /// Returns a `Group` that is like `g_in` but with stream `ts`
 pub fn group_clone_set_stream(
-    g_in: &proc_macro2::Group,
+    g_in: &Group,
     ts: TokenStream,
-) -> proc_macro2::Group {
+) -> Group {
     group_new_with_span(
         g_in.delimiter(),
         // We lose some span information here, sadly.
@@ -208,7 +208,7 @@ pub fn respan_hygiene(input: TokenStream, span: Span) -> TokenStream {
             .update(|tt| match tt {
                 TT::Group(g) => {
                     let new_span = map_span(g.span());
-                    *g = proc_macro2::Group::new(
+                    *g = Group::new(
                         g.delimiter(),
                         recurse(g.stream(), span),
                     );
@@ -501,7 +501,7 @@ impl Grouping {
         match self {
             Grouping::Ungrouped => ts,
             Grouping::Invisible => {
-                let mut g = proc_macro2::Group::new(Delimiter::None, ts);
+                let mut g = Group::new(Delimiter::None, ts);
                 g.set_span(none_span);
                 g.to_token_stream()
             }
@@ -522,7 +522,7 @@ impl Grouping {
         // needless warnings.  This ought to be very rare.
         // (but it does happen in tests/expand/idpaste.rs, which
         // deliberately has this weird construct.)
-        proc_macro2::Group::new(Delimiter::Parenthesis, ts.to_token_stream())
+        Group::new(Delimiter::Parenthesis, ts.to_token_stream())
             .to_token_stream()
     }
 }

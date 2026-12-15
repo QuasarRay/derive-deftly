@@ -64,7 +64,7 @@ impl DissimilarTokenStreams {
                         Delimiter::None => format!("« ... »"),
                         delim => format!(
                             "{}",
-                            proc_macro2::Group::new(delim, quote!(...),)
+                            Group::new(delim, quote!(...),)
                         ),
                     },
                     Some(other) => format!("{}", other),
@@ -102,7 +102,7 @@ impl ExpectedOutput {
                         ExpectedOutputNoneGrouping::Explicit,
                     ));
                     let inner = parse_str(inner, "output (inner group)")?;
-                    proc_macro2::Group::new(Delimiter::None, inner)
+                    Group::new(Delimiter::None, inner)
                         .to_token_stream()
                 } else {
                     parse_str(exp, "output")?
@@ -245,7 +245,7 @@ pub fn check_expected_actual_similar_tokens(
                     }
                     let mut sub = TokenStream::new();
                     let r = recurse(&a.stream(), &b.stream(), &mut sub);
-                    proc_macro2::Group::new(a.delimiter(), sub)
+                    Group::new(a.delimiter(), sub)
                         .to_tokens(same_out);
                     let () = r?;
                     continue;

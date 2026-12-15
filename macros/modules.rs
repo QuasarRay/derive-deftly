@@ -137,7 +137,7 @@ impl SharedDefs {
                     )));
                 }
 
-                let g_in: proc_macro2::Group = input.parse()?;
+                let g_in: Group = input.parse()?;
 
                 let o_d_span;
                 let g_out;

@@ -15,7 +15,6 @@
 
 use super::prelude::*;
 
-use proc_macro2::Group;
 use Equality::*;
 
 /// Return value of a (perhaps approximate) equality comparison

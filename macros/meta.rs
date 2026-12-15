@@ -1499,7 +1499,7 @@ fn meta_expr_surround_1(
     value: TokenStream,
 ) -> TokenStream {
     let span = brace.span.span();
-    let mut group = proc_macro2::Group::new(Delimiter::Brace, value);
+    let mut group = Group::new(Delimiter::Brace, value);
     group.set_span(span);
     group.to_token_stream()
 }
@@ -1626,7 +1626,7 @@ struct UserAttrs {
 
 struct UserAttr {
     hash: Token![#],
-    content: proc_macro2::Group,
+    content: Group,
 }
 
 impl Parse for UserAttrs {
@@ -1651,7 +1651,7 @@ impl Parse for UserAttrs {
                     content.extend([tt]);
                 }
                 let mut content =
-                    proc_macro2::Group::new(Delimiter::Bracket, content);
+                    Group::new(Delimiter::Bracket, content);
                 content.set_span(span);
                 let hash = Token![#](span);
                 attrs.push(UserAttr { hash, content });
@@ -1660,7 +1660,7 @@ impl Parse for UserAttrs {
         } else if la.peek(Token![#]) {
             while !input.is_empty() {
                 let hash = input.parse()?;
-                let content: proc_macro2::Group = input.parse()?;
+                let content: Group = input.parse()?;
                 if content.delimiter() != Delimiter::Bracket {
                     return Err(content
                         .span_open()
@@ -1694,7 +1694,7 @@ impl Parse for CheckUsed<UsedGroup> {
             let _star: Token![*] = input.parse()?;
             mCU::Unchecked
         } else if la.peek(token::Bracket) {
-            let group: proc_macro2::Group = input.parse()?;
+            let group: Group = input.parse()?;
             let content = group.stream();
             mCU::Check(UsedGroup { content })
         } else {
@@ -1882,7 +1882,7 @@ impl PreprocessedTree {
     /// Returns `(....)`
     fn encode_useds(
         list: &PreprocessedContentList,
-    ) -> Option<proc_macro2::Group> {
+    ) -> Option<Group> {
         let preamble = syn::parse::Nothing;
         let sep = Token![,](Span::call_site());
         let mut ts = TokenStream::new();
@@ -1894,7 +1894,7 @@ impl PreprocessedTree {
         if ts.is_empty() {
             None
         } else {
-            Some(proc_macro2::Group::new(Delimiter::Parenthesis, ts))
+            Some(Group::new(Delimiter::Parenthesis, ts))
         }
     }
 
@@ -1942,11 +1942,11 @@ impl PreprocessedTree {
 
 impl<'c> Context<'c> {
     /// Returns `[::Variant .field () ...]`
-    pub fn encode_metas_used(&self) -> Result<proc_macro2::Group, ()> {
+    pub fn encode_metas_used(&self) -> Result<Group, ()> {
         let _: () = self.any_error_occurred.get()?;
 
         let parenthesize =
-            |ts| proc_macro2::Group::new(Delimiter::Parenthesis, ts);
+            |ts| Group::new(Delimiter::Parenthesis, ts);
         let an_empty = parenthesize(TokenStream::new());
 
         let mut ts = TokenStream::new();
@@ -2022,7 +2022,7 @@ impl<'c> Context<'c> {
         })
         .void_unwrap();
 
-        Ok(proc_macro2::Group::new(Delimiter::Bracket, ts))
+        Ok(Group::new(Delimiter::Bracket, ts))
     }
 }
 
