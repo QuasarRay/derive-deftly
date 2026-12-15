@@ -16,6 +16,7 @@ use derive_deftly::{
 #[deftly(integer = "42", with_suffix = "42"x)]
 #[deftly(int128 = "0x12345678_12345678_12345678_12345678")]
 #[deftly(xattr = { rust_does_not_allow ! })]
+
 struct DataType {}
 
 derive_deftly_adhoc! {
