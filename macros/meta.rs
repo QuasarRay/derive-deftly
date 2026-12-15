@@ -1650,8 +1650,7 @@ impl Parse for UserAttrs {
                     let tt: TokenTree = input.parse()?;
                     content.extend([tt]);
                 }
-                let mut content =
-                    Group::new(Delimiter::Bracket, content);
+                let mut content = Group::new(Delimiter::Bracket, content);
                 content.set_span(span);
                 let hash = Token![#](span);
                 attrs.push(UserAttr { hash, content });
@@ -1880,9 +1879,7 @@ impl<'c> Context<'c> {
 
 impl PreprocessedTree {
     /// Returns `(....)`
-    fn encode_useds(
-        list: &PreprocessedContentList,
-    ) -> Option<Group> {
+    fn encode_useds(list: &PreprocessedContentList) -> Option<Group> {
         let preamble = syn::parse::Nothing;
         let sep = Token![,](Span::call_site());
         let mut ts = TokenStream::new();
@@ -1945,8 +1942,7 @@ impl<'c> Context<'c> {
     pub fn encode_metas_used(&self) -> Result<Group, ()> {
         let _: () = self.any_error_occurred.get()?;
 
-        let parenthesize =
-            |ts| Group::new(Delimiter::Parenthesis, ts);
+        let parenthesize = |ts| Group::new(Delimiter::Parenthesis, ts);
         let an_empty = parenthesize(TokenStream::new());
 
         let mut ts = TokenStream::new();

@@ -62,10 +62,8 @@ impl DissimilarTokenStreams {
                     None => format!("(none)"),
                     Some(TokenTree::Group(g)) => match g.delimiter() {
                         Delimiter::None => format!("« ... »"),
-                        delim => format!(
-                            "{}",
-                            Group::new(delim, quote!(...),)
-                        ),
+                        delim =>
+                            format!("{}", Group::new(delim, quote!(...),)),
                     },
                     Some(other) => format!("{}", other),
                 }
@@ -102,8 +100,7 @@ impl ExpectedOutput {
                         ExpectedOutputNoneGrouping::Explicit,
                     ));
                     let inner = parse_str(inner, "output (inner group)")?;
-                    Group::new(Delimiter::None, inner)
-                        .to_token_stream()
+                    Group::new(Delimiter::None, inner).to_token_stream()
                 } else {
                     parse_str(exp, "output")?
                 }
@@ -245,8 +242,7 @@ pub fn check_expected_actual_similar_tokens(
                     }
                     let mut sub = TokenStream::new();
                     let r = recurse(&a.stream(), &b.stream(), &mut sub);
-                    Group::new(a.delimiter(), sub)
-                        .to_tokens(same_out);
+                    Group::new(a.delimiter(), sub).to_tokens(same_out);
                     let () = r?;
                     continue;
                 }

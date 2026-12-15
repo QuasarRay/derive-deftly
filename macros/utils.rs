@@ -185,10 +185,7 @@ pub fn group_new_with_span(
 }
 
 /// Returns a `Group` that is like `g_in` but with stream `ts`
-pub fn group_clone_set_stream(
-    g_in: &Group,
-    ts: TokenStream,
-) -> Group {
+pub fn group_clone_set_stream(g_in: &Group, ts: TokenStream) -> Group {
     group_new_with_span(
         g_in.delimiter(),
         // We lose some span information here, sadly.
@@ -208,10 +205,7 @@ pub fn respan_hygiene(input: TokenStream, span: Span) -> TokenStream {
             .update(|tt| match tt {
                 TT::Group(g) => {
                     let new_span = map_span(g.span());
-                    *g = Group::new(
-                        g.delimiter(),
-                        recurse(g.stream(), span),
-                    );
+                    *g = Group::new(g.delimiter(), recurse(g.stream(), span));
                     g.set_span(new_span);
                 }
                 TT::Ident(i) => i.set_span(map_span(i.span())),
