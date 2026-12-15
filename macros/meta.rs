@@ -1676,7 +1676,12 @@ impl Parse for UserAttrs {
 
 impl ToTokens for UserAttrs {
     fn to_tokens(&self, out: &mut TokenStream) {
-        for UserAttr { hash, bracket, content } in &self.attrs {
+        for UserAttr {
+            hash,
+            bracket,
+            content,
+        } in &self.attrs
+        {
             hash.to_tokens(out);
             bracket.surround(out, |out| {
                 content.to_tokens(out);
