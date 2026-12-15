@@ -1628,7 +1628,8 @@ struct UserAttrs {
 #[derive(Debug)]
 struct UserAttr {
     hash: Token![#],
-    content: Group,
+    bracket: token::Bracket,
+    content: TokenStream,
 }
 
 impl Parse for UserAttrs {
@@ -1652,22 +1653,18 @@ impl Parse for UserAttrs {
                     let tt: TokenTree = input.parse()?;
                     content.extend([tt]);
                 }
-                let mut content = Group::new(Delimiter::Bracket, content);
-                content.set_span(span);
                 let hash = Token![#](span);
-                attrs.push(UserAttr { hash, content });
+                let bracket = token::Bracket(span);
+                attrs.push(UserAttr { hash, bracket, content });
                 // We have eaten the comma, or found EOF
             }
         } else if la.peek(Token![#]) {
             while !input.is_empty() {
                 let hash = input.parse()?;
-                let content: Group = input.parse()?;
-                if content.delimiter() != Delimiter::Bracket {
-                    return Err(content
-                        .span_open()
-                        .error("expected #[ ], not some other delimiter"));
-                }
-                attrs.push(UserAttr { hash, content });
+                let content;
+                let bracket = bracketed!(content in input);
+                let content = content.parse()?;
+                attrs.push(UserAttr { hash, bracket, content });
             }
         } else if input.is_empty() {
         } else {
@@ -1679,9 +1676,11 @@ impl Parse for UserAttrs {
 
 impl ToTokens for UserAttrs {
     fn to_tokens(&self, out: &mut TokenStream) {
-        for UserAttr { hash, content } in &self.attrs {
+        for UserAttr { hash, bracket, content } in &self.attrs {
             hash.to_tokens(out);
-            content.to_tokens(out);
+            bracket.surround(out, |out| {
+                content.to_tokens(out);
+            });
         }
     }
 }
