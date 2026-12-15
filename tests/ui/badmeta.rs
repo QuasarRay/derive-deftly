@@ -16,7 +16,7 @@ use derive_deftly::{
 #[deftly(integer = "42", with_suffix = "42"x)]
 #[deftly(int128 = "0x12345678_12345678_12345678_12345678")]
 #[deftly(xattr = { rust_does_not_allow ! })]
-
+#[deftly(outer_attr = #![forbidden])]
 struct DataType {}
 
 derive_deftly_adhoc! {
@@ -255,6 +255,14 @@ derive_deftly_adhoc! {
     DataType beta_deftly:
 
     ${ignore ${tmeta(xattr) as attrs}}
+}
+
+derive_deftly_adhoc! {
+    DataType beta_deftly:
+
+    mod something {
+        ${tmeta(outer_attr) as attrs}
+    }
 }
 
 fn main() {}

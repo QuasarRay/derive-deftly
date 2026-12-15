@@ -84,6 +84,7 @@ error: attribute value expanded, but no suitable value in data structure definit
 11 | | #[deftly(wrong = "{")]
 12 | | #[deftly(dot = ".")]
 ...  |
+19 | | #[deftly(outer_attr = #![forbidden])]
 20 | | struct DataType {}
    | |_________________^
 ...
@@ -192,6 +193,7 @@ error: attribute value expanded, but no value in data structure definition (in t
 11 | | #[deftly(wrong = "{")]
 12 | | #[deftly(dot = ".")]
 ...  |
+19 | | #[deftly(outer_attr = #![forbidden])]
 20 | | struct DataType {}
    | |_________________^
 ...
@@ -231,6 +233,7 @@ error: attribute value expanded, but no suitable value in data structure definit
 11 | | #[deftly(wrong = "{")]
 12 | | #[deftly(dot = ".")]
 ...  |
+19 | | #[deftly(outer_attr = #![forbidden])]
 20 | | struct DataType {}
    | |_________________^
 ...
@@ -609,3 +612,25 @@ error: failed to parse attribute value `rust_does_not_allow!` as attrs (here in 
     |
 257 |     ${ignore ${tmeta(xattr) as attrs}}
     |                ^^^^^^^^^^^
+
+error: expected square brackets
+   --> ui/badmeta.rs:19:24
+    |
+ 19 |   #[deftly(outer_attr = #![forbidden])]
+    |                          ^
+...
+260 | / derive_deftly_adhoc! {
+261 | |     DataType beta_deftly:
+262 | |
+263 | |     mod something {
+...   |
+266 | | }
+    | |_- in this macro invocation
+    |
+    = note: this error originates in the macro `derive_deftly_driver_DataType` which comes from the expansion of the macro `derive_deftly_adhoc` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: failed to parse attribute value `# ! [forbidden]` as attrs (here in template)
+   --> ui/badmeta.rs:264:11
+    |
+264 |         ${tmeta(outer_attr) as attrs}
+    |           ^^^^^^^^^^^^^^^^
