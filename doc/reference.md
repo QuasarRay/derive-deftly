@@ -749,8 +749,7 @@ Accesses macro parameters passed via `#[deftly(...)]` attributes.
 
         (With the bare `NAME = VALUE` syntax, the value can only
         contain one attribute.  To specify more than one, write
-        `NAME = "...."`,
-        `NAME = { .... }`,
+        `NAME = { .... }`
         or
         `NAME = attrname ..., NAME = attrname ...`.)
 
