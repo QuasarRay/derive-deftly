@@ -57,6 +57,24 @@ or via the [account request form].
 
 ## Changelog
 
+### 1.18.0 - 2026-12-16
+
+#### Breaking changes to beta features (minor)
+
+ * BETA: `${Xmeta as attr}` now insists that the attributes supplied
+   on the driver have syntax legal per the Rust Reference.
+   (Previously bad ones would generally have been rejected later by rustc.)
+
+#### Fixed
+
+ * BETA: `${Xmeta as attr}` allows driver attribute names starting `::`.
+
+#### Improved
+
+ * Minor docs improvements.
+ * More thorough testing of `${Xmeta as attr}`.
+ * BETA: `${Xmeta as attr}` passes through  driver's `[ ]` span if applicable.
+
 ### 1.17.0 - 2026-12-10
 
 #### Breaking changes to beta features
